@@ -95,32 +95,19 @@ export default function ProductDetailPage() {
     setSaving(true);
     try {
       const response = await productApi.saveProduct(product);
+      await swal.showApiResponse(
+        {
+          success: response.success,
+          title: response.title,
+          message: response.message,
+          type: response.type as 'success' | 'error' | 'warning' | 'info' | null | undefined,
+        },
+        productId ? 'Ürün Güncellendi' : 'Ürün Eklendi',
+        'Ürün başarıyla kaydedildi'
+      );
+      
       if (response.success) {
-        // Backend'den gelen mesaj ve title'ı kullan
-        const title = response.title || (productId ? 'Ürün Güncellendi' : 'Ürün Eklendi');
-        const message = response.message || 'Ürün başarıyla kaydedildi';
-        
-        // Type'a göre doğru alert göster
-        if (response.type === 'success') {
-          await swal.success(title, message);
-        } else if (response.type === 'warning') {
-          await swal.warning(title, message);
-        } else if (response.type === 'error') {
-          await swal.error(title, message);
-        } else {
-          await swal.success(title, message);
-        }
-        
         router.push('/products');
-      } else {
-        const title = response.title || 'Hata';
-        const message = response.message || 'Ürün kaydedilemedi';
-        
-        if (response.type === 'warning') {
-          await swal.warning(title, message);
-        } else {
-          await swal.error(title, message);
-        }
       }
     } catch (error) {
       await swal.error('Hata', 'Bir hata oluştu');
@@ -143,26 +130,19 @@ export default function ProductDetailPage() {
 
     try {
       const response = await productApi.deleteProduct(productId);
+      await swal.showApiResponse(
+        {
+          success: response.success,
+          title: response.title,
+          message: response.message,
+          type: response.type as 'success' | 'error' | 'warning' | 'info' | null | undefined,
+        },
+        'Ürün Silindi',
+        'Ürün başarıyla silindi'
+      );
+      
       if (response.success) {
-        const title = response.title || 'Ürün Silindi';
-        const message = response.message || 'Ürün başarıyla silindi';
-        
-        if (response.type === 'success') {
-          await swal.success(title, message);
-        } else {
-          await swal.success(title, message);
-        }
-        
         router.push('/products');
-      } else {
-        const title = response.title || 'Hata';
-        const message = response.message || 'Ürün silinemedi';
-        
-        if (response.type === 'warning') {
-          await swal.warning(title, message);
-        } else {
-          await swal.error(title, message);
-        }
       }
     } catch (error) {
       await swal.error('Hata', 'Bir hata oluştu');

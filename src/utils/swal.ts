@@ -117,6 +117,46 @@ export const swal = {
       title: message,
     });
   },
+
+  // API Response'a göre alert göster
+  showApiResponse: (
+    response: {
+      success?: boolean;
+      status?: boolean;
+      title?: string | null;
+      message?: string | null;
+      type?: string | null;
+    },
+    defaultTitle?: string,
+    defaultMessage?: string
+  ) => {
+    const isSuccess = response.success ?? response.status ?? false;
+    const title = response.title || defaultTitle || (isSuccess ? 'Başarılı' : 'Hata');
+    const message = response.message || defaultMessage || (isSuccess ? 'İşlem başarıyla tamamlandı' : 'Bir hata oluştu');
+    const type = response.type as 'success' | 'error' | 'warning' | 'info' | null | undefined;
+
+    // Status'a göre type belirle
+    let alertType: 'success' | 'error' | 'warning' | 'info' = isSuccess ? 'success' : 'error';
+    
+    // Eğer type belirtilmişse ve geçerli bir type ise onu kullan
+    if (type && ['success', 'error', 'warning', 'info'].includes(type)) {
+      alertType = type as 'success' | 'error' | 'warning' | 'info';
+    }
+
+    // Type'a göre doğru alert fonksiyonunu çağır
+    switch (alertType) {
+      case 'success':
+        return swal.success(title, message);
+      case 'error':
+        return swal.error(title, message);
+      case 'warning':
+        return swal.warning(title, message);
+      case 'info':
+        return swal.info(title, message);
+      default:
+        return swal.success(title, message);
+    }
+  },
 };
 
 export default swal;

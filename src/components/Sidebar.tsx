@@ -18,74 +18,196 @@ import {
   CreditCard,
   Store,
   UserCircle,
-  Cog
+  Cog,
+  Folder,
+  Tag
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { helperApi, MenuItemResponse } from '@/services/helper';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
-interface SubMenuItem {
-  name: string;
-  href: string;
+// Icon mapping - title'a göre icon seç
+const getIconForTitle = (title: string): React.ComponentType<{ className?: string }> => {
+  const titleLower = title.toLowerCase();
+  
+  if (titleLower.includes('dashboard') || titleLower.includes('anasayfa')) {
+    return LayoutDashboard;
+  }
+  if (titleLower.includes('sipariş') || titleLower.includes('satış')) {
+    return ShoppingCart;
+  }
+  if (titleLower.includes('ürün') || titleLower.includes('product')) {
+    return Package;
+  }
+  if (titleLower.includes('müşteri') || titleLower.includes('customer') || titleLower.includes('kullanıcı')) {
+    return Users;
+  }
+  if (titleLower.includes('rapor') || titleLower.includes('report')) {
+    return BarChart3;
+  }
+  if (titleLower.includes('ayar') || titleLower.includes('setting')) {
+    return Settings;
+  }
+  if (titleLower.includes('kategori') || titleLower.includes('category')) {
+    return Folder;
+  }
+  if (titleLower.includes('marka') || titleLower.includes('brand')) {
+    return Tag;
+  }
+  
+  // Default icon
+  return FileText;
+};
+
+// URL'den /admin prefix'ini kaldır
+const normalizeUrl = (url: string | null): string | null => {
+  if (!url) return null;
+  return url.replace(/^\/admin/, '') || '/';
+};
+
+// Nested children'ı düzleştir ve aktif path'i kontrol et
+const hasActiveChild = (item: MenuItemResponse, pathname: string): boolean => {
+  const normalizedUrl = normalizeUrl(item.url);
+  if (normalizedUrl && pathname === normalizedUrl) {
+    return true;
+  }
+  
+  if (item.children && item.children.length > 0) {
+    return item.children.some(child => hasActiveChild(child, pathname));
+  }
+  
+  return false;
+};
+
+// Recursive submenu component
+function SubMenuItemComponent({ 
+  item, 
+  pathname, 
+  level = 1,
+  onMobileClose 
+}: { 
+  item: MenuItemResponse; 
+  pathname: string;
+  level?: number;
+  onMobileClose: () => void;
+}) {
+  const normalizedUrl = normalizeUrl(item.url);
+  const isActive = normalizedUrl && pathname === normalizedUrl;
+  const hasChildren = item.children && item.children.length > 0;
+  const [isOpen, setIsOpen] = useState(hasActiveChild(item, pathname));
+
+  // Sort children by order
+  const sortedChildren = hasChildren 
+    ? [...item.children].sort((a, b) => a.order - b.order)
+    : [];
+
+  if (!normalizedUrl && !hasChildren) {
+    return null;
+  }
+
+  return (
+    <div>
+      {normalizedUrl ? (
+        <Link
+          href={normalizedUrl}
+          onClick={onMobileClose}
+          className="flex items-center px-4 py-2.5 rounded-md text-sm transition-all duration-200 relative group"
+          style={{
+            backgroundColor: isActive ? 'var(--submenu-active-bg)' : 'transparent',
+            color: isActive ? 'var(--submenu-active-text)' : 'var(--text-muted)',
+            fontWeight: isActive ? '600' : '500',
+            paddingLeft: `${12 + (level * 12)}px`,
+          }}
+          onMouseEnter={(e) => {
+            if (!isActive) {
+              e.currentTarget.style.backgroundColor = 'var(--submenu-hover)';
+              e.currentTarget.style.color = 'var(--text-primary)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!isActive) {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = 'var(--text-muted)';
+            }
+          }}
+        >
+          <div 
+            className="w-1.5 h-1.5 rounded-full mr-3 transition-all"
+            style={{
+              backgroundColor: isActive ? 'var(--primary)' : 'var(--text-muted)',
+              opacity: isActive ? 1 : 0.5,
+            }}
+          />
+          <span>{item.title}</span>
+          {isActive && (
+            <div 
+              className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
+              style={{ backgroundColor: 'var(--primary)' }}
+            />
+          )}
+        </Link>
+      ) : (
+        <div
+          className="flex items-center px-4 py-2.5 rounded-md text-sm transition-all duration-200 cursor-pointer"
+          style={{
+            color: 'var(--text-muted)',
+            paddingLeft: `${12 + (level * 12)}px`,
+          }}
+          onClick={() => setIsOpen(!isOpen)}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--submenu-hover)';
+            e.currentTarget.style.color = 'var(--text-primary)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = 'transparent';
+            e.currentTarget.style.color = 'var(--text-muted)';
+          }}
+        >
+          <div 
+            className="w-1.5 h-1.5 rounded-full mr-3 transition-all"
+            style={{
+              backgroundColor: 'var(--text-muted)',
+              opacity: 0.5,
+            }}
+          />
+          <span className="flex-1">{item.title}</span>
+          {hasChildren && (
+            <ChevronDown 
+              className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Nested children */}
+      {hasChildren && (
+        <div
+          className={`overflow-hidden transition-all duration-300 ease-in-out ${
+            isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
+          }`}
+        >
+          <div 
+            className="px-2 pt-2 pb-2 space-y-0.5 rounded-lg"
+            style={{ 
+              backgroundColor: 'var(--submenu-bg)',
+            }}
+          >
+            {sortedChildren.map((child) => (
+              <SubMenuItemComponent
+                key={child.id}
+                item={child}
+                pathname={pathname}
+                level={level + 1}
+                onMobileClose={onMobileClose}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
-
-interface MenuItem {
-  name: string;
-  href?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  submenu?: SubMenuItem[];
-  badge?: string;
-}
-
-const menuItems: MenuItem[] = [
-  { 
-    name: 'Dashboard', 
-    href: '/', 
-    icon: LayoutDashboard 
-  },
-  { 
-    name: 'Satışlar', 
-    href: '/sales', 
-    icon: ShoppingCart,
-    submenu: [
-      { name: 'Tüm Satışlar', href: '/sales' },
-      { name: 'Yeni Satış', href: '/sales/new' },
-      { name: 'İade İşlemleri', href: '/sales/refunds' },
-    ]
-  },
-  { 
-    name: 'Raporlar', 
-    icon: BarChart3,
-    submenu: [
-      { name: 'Satış Raporları', href: '/reports/sales' },
-      { name: 'Gelir Raporları', href: '/reports/revenue' },
-      { name: 'Ürün Raporları', href: '/reports/products' },
-      { name: 'Müşteri Raporları', href: '/reports/customers' },
-    ]
-  },
-  { 
-    name: 'Ürünler', 
-    icon: Package,
-    submenu: [
-      { name: 'Ürün Listesi', href: '/products' },
-      { name: 'Kategoriler', href: '/products/categories' },
-      { name: 'Stok Takibi', href: '/products/stock' },
-    ]
-  },
-  { 
-    name: 'Müşteriler', 
-    href: '/customers', 
-    icon: Users 
-  },
-  { 
-    name: 'Ayarlar', 
-    icon: Settings,
-    submenu: [
-      { name: 'Genel Ayarlar', href: '/settings' },
-      { name: 'Kullanıcılar', href: '/settings/users' },
-      { name: 'Ödeme Yöntemleri', href: '/settings/payment' },
-    ]
-  },
-];
 
 function MenuItemComponent({ 
   item, 
@@ -94,33 +216,34 @@ function MenuItemComponent({
   onToggle, 
   onMobileClose 
 }: { 
-  item: MenuItem; 
+  item: MenuItemResponse; 
   pathname: string; 
   isOpen: boolean; 
   onToggle: () => void;
   onMobileClose: () => void;
 }) {
-  const Icon = item.icon;
-  const hasSubmenu = item.submenu && item.submenu.length > 0;
-  const isActive = item.href ? pathname === item.href : false;
-  const isSubmenuActive = hasSubmenu && item.submenu?.some(sub => pathname === sub.href);
+  const normalizedUrl = normalizeUrl(item.url);
+  const hasChildren = item.children && item.children.length > 0;
+  const isActive = normalizedUrl && pathname === normalizedUrl;
+  const isSubmenuActive = hasActiveChild(item, pathname);
+  const Icon = getIconForTitle(item.title);
 
-  const handleClick = (e: React.MouseEvent) => {
-    if (hasSubmenu) {
-      e.preventDefault();
-      onToggle();
-    } else {
-      onMobileClose();
-    }
-  };
+  // Sort children by order
+  const sortedChildren = hasChildren 
+    ? [...item.children].sort((a, b) => a.order - b.order)
+    : [];
+
+  if (!normalizedUrl && !hasChildren) {
+    return null;
+  }
 
   return (
     <div>
-      {item.href && !hasSubmenu ? (
+      {normalizedUrl ? (
         <Link
-          href={item.href}
+          href={normalizedUrl}
           onClick={onMobileClose}
-          className="flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 group relative"
+          className="flex items-center px-4 py-2.5 rounded-md text-sm font-medium transition-all duration-200 relative group"
           style={{
             backgroundColor: isActive ? 'var(--sidebar-active)' : 'transparent',
             color: isActive ? 'var(--sidebar-active-text)' : 'var(--text-secondary)',
@@ -139,29 +262,17 @@ function MenuItemComponent({
             }
           }}
         >
-          <div className="flex items-center flex-1">
-            <div 
-              className="p-1.5 rounded-md mr-2.5 transition-colors"
-              style={{
-                backgroundColor: isActive ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-              }}
-            >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-            </div>
-            <span className="text-sm font-medium">{item.name}</span>
+          <div 
+            className="w-8 h-8 rounded-lg flex items-center justify-center mr-3 flex-shrink-0 transition-colors"
+            style={{
+              backgroundColor: isActive ? 'var(--primary)' : 'var(--surface-variant)',
+              color: isActive ? 'var(--on-primary)' : 'var(--text-muted)',
+            }}
+          >
+            <Icon className="w-4.5 h-4.5 flex-shrink-0" />
           </div>
-          {item.badge && (
-            <span 
-              className="ml-2 px-2 py-0.5 text-xs rounded-full font-semibold"
-              style={{
-                backgroundColor: 'var(--primary)',
-                color: 'var(--on-primary)',
-              }}
-            >
-              {item.badge}
-            </span>
-          )}
-          {isActive && (
+          <span className="text-sm font-medium">{item.title}</span>
+          {(isActive || isSubmenuActive || isOpen) && (
             <div 
               className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
               style={{ backgroundColor: 'var(--primary)' }}
@@ -170,56 +281,46 @@ function MenuItemComponent({
         </Link>
       ) : (
         <button
-          onClick={handleClick}
-          className="w-full flex items-center justify-between px-4 py-3 rounded-lg transition-all duration-200 group relative"
+          onClick={onToggle}
+          className="w-full flex items-center justify-between px-4 py-2.5 rounded-md text-sm font-medium transition-all duration-200 relative group"
           style={{
-            backgroundColor: (isActive || isSubmenuActive || isOpen) ? 'var(--sidebar-active)' : 'transparent',
-            color: (isActive || isSubmenuActive || isOpen) ? 'var(--sidebar-active-text)' : 'var(--text-secondary)',
-            fontWeight: (isActive || isSubmenuActive || isOpen) ? '600' : '500',
+            backgroundColor: isSubmenuActive ? 'var(--sidebar-active)' : 'transparent',
+            color: isSubmenuActive ? 'var(--sidebar-active-text)' : 'var(--text-secondary)',
+            fontWeight: isSubmenuActive ? '600' : '500',
           }}
           onMouseEnter={(e) => {
-            if (!isActive && !isSubmenuActive && !isOpen) {
+            if (!isSubmenuActive) {
               e.currentTarget.style.backgroundColor = 'var(--sidebar-hover)';
               e.currentTarget.style.color = 'var(--text-primary)';
             }
           }}
           onMouseLeave={(e) => {
-            if (!isActive && !isSubmenuActive && !isOpen) {
+            if (!isSubmenuActive) {
               e.currentTarget.style.backgroundColor = 'transparent';
               e.currentTarget.style.color = 'var(--text-secondary)';
             }
           }}
         >
-          <div className="flex items-center flex-1">
+          <div className="flex items-center flex-1 min-w-0">
             <div 
-              className="p-1.5 rounded-md mr-2.5 transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center mr-3 flex-shrink-0 transition-colors"
               style={{
-                backgroundColor: (isActive || isSubmenuActive || isOpen) ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+                backgroundColor: isSubmenuActive ? 'var(--primary)' : 'var(--surface-variant)',
+                color: isSubmenuActive ? 'var(--on-primary)' : 'var(--text-muted)',
               }}
             >
               <Icon className="w-4.5 h-4.5 flex-shrink-0" />
             </div>
-            <span className="text-sm font-medium">{item.name}</span>
+            <span className="text-sm font-medium">{item.title}</span>
           </div>
           <div className="flex items-center gap-2">
-            {hasSubmenu && (
+            {hasChildren && (
               <ChevronDown 
                 className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
               />
             )}
-            {item.badge && (
-              <span 
-                className="px-2 py-0.5 text-xs rounded-full font-semibold"
-                style={{
-                  backgroundColor: 'var(--primary)',
-                  color: 'var(--on-primary)',
-                }}
-              >
-                {item.badge}
-              </span>
-            )}
           </div>
-          {(isActive || isSubmenuActive || isOpen) && (
+          {(isSubmenuActive || isOpen) && (
             <div 
               className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
               style={{ backgroundColor: 'var(--primary)' }}
@@ -229,7 +330,7 @@ function MenuItemComponent({
       )}
 
       {/* Submenu */}
-      {hasSubmenu && (
+      {hasChildren && (
         <div
           className={`overflow-hidden transition-all duration-300 ease-in-out ${
             isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
@@ -241,49 +342,15 @@ function MenuItemComponent({
               backgroundColor: 'var(--submenu-bg)',
             }}
           >
-            {item.submenu?.map((subItem) => {
-              const isSubActive = pathname === subItem.href;
-              return (
-                <Link
-                  key={subItem.href}
-                  href={subItem.href}
-                  onClick={onMobileClose}
-                  className="flex items-center px-4 py-2.5 rounded-md text-sm transition-all duration-200 relative group"
-                  style={{
-                    backgroundColor: isSubActive ? 'var(--submenu-active-bg)' : 'transparent',
-                    color: isSubActive ? 'var(--submenu-active-text)' : 'var(--text-muted)',
-                    fontWeight: isSubActive ? '600' : '500',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSubActive) {
-                      e.currentTarget.style.backgroundColor = 'var(--submenu-hover)';
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isSubActive) {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-muted)';
-                    }
-                  }}
-                >
-                  <div 
-                    className="w-1.5 h-1.5 rounded-full mr-3 transition-all"
-                    style={{
-                      backgroundColor: isSubActive ? 'var(--primary)' : 'var(--text-muted)',
-                      opacity: isSubActive ? 1 : 0.5,
-                    }}
-                  />
-                  <span>{subItem.name}</span>
-                  {isSubActive && (
-                    <div 
-                      className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
-                      style={{ backgroundColor: 'var(--primary)' }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
+            {sortedChildren.map((child) => (
+              <SubMenuItemComponent
+                key={child.id}
+                item={child}
+                pathname={pathname}
+                level={1}
+                onMobileClose={onMobileClose}
+              />
+            ))}
           </div>
         </div>
       )}
@@ -317,46 +384,79 @@ function UserInfo() {
 export default function Sidebar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([]);
+  const [loading, setLoading] = useState(true);
   
   // Initialize open submenus based on active path
   const getInitialOpenSubmenus = () => {
     const open: Record<string, boolean> = {};
     menuItems.forEach(item => {
-      if (item.submenu) {
-        const hasActiveSubmenu = item.submenu.some(sub => pathname === sub.href);
-        if (hasActiveSubmenu) {
-          open[item.name] = true;
+      if (item.children && item.children.length > 0) {
+        const hasActive = hasActiveChild(item, pathname);
+        if (hasActive) {
+          open[item.id] = true;
         }
       }
     });
     return open;
   };
 
-  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>(getInitialOpenSubmenus());
+  const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
+
+  // Fetch menu list from API
+  useEffect(() => {
+    const fetchMenuList = async () => {
+      try {
+        const response = await helperApi.getMenuList();
+        if (response.success && response.data) {
+          // Sort by order
+          const sorted = [...response.data].sort((a, b) => a.order - b.order);
+          setMenuItems(sorted);
+          
+          // Initialize open submenus
+          const initialOpen: Record<string, boolean> = {};
+          sorted.forEach(item => {
+            if (item.children && item.children.length > 0) {
+              const hasActive = hasActiveChild(item, pathname);
+              if (hasActive) {
+                initialOpen[item.id] = true;
+              }
+            }
+          });
+          setOpenSubmenus(initialOpen);
+        }
+      } catch (error) {
+        console.error('Menü listesi yüklenirken hata oluştu:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenuList();
+  }, []);
 
   // Pathname değiştiğinde aktif submenu'leri açık tut
   useEffect(() => {
+    if (menuItems.length === 0) return;
+    
     setOpenSubmenus(prev => {
       const newOpenSubmenus: Record<string, boolean> = { ...prev };
       menuItems.forEach(item => {
-        if (item.submenu) {
-          const hasActiveSubmenu = item.submenu.some(sub => pathname === sub.href);
-          if (hasActiveSubmenu) {
-            // Aktif submenu varsa açık tut
-            newOpenSubmenus[item.name] = true;
+        if (item.children && item.children.length > 0) {
+          const hasActive = hasActiveChild(item, pathname);
+          if (hasActive) {
+            newOpenSubmenus[item.id] = true;
           }
-          // Eğer daha önce açıksa ve hala açık tutulması gerekiyorsa, açık kalsın
-          // (Kullanıcı manuel kapatmadığı sürece açık kalır)
         }
       });
       return newOpenSubmenus;
     });
-  }, [pathname]);
+  }, [pathname, menuItems]);
 
-  const toggleSubmenu = (itemName: string) => {
+  const toggleSubmenu = (itemId: string) => {
     setOpenSubmenus(prev => ({
       ...prev,
-      [itemName]: !prev[itemName]
+      [itemId]: !prev[itemId]
     }));
   };
 
@@ -445,16 +545,28 @@ export default function Sidebar() {
 
           {/* Menu */}
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-            {menuItems.map((item) => (
-              <MenuItemComponent
-                key={item.name}
-                item={item}
-                pathname={pathname}
-                isOpen={openSubmenus[item.name] || false}
-                onToggle={() => toggleSubmenu(item.name)}
-                onMobileClose={() => setIsMobileMenuOpen(false)}
-              />
-            ))}
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <LoadingSpinner size="md" />
+              </div>
+            ) : menuItems.length === 0 ? (
+              <div className="text-center py-8">
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                  Menü bulunamadı
+                </p>
+              </div>
+            ) : (
+              menuItems.map((item) => (
+                <MenuItemComponent
+                  key={item.id}
+                  item={item}
+                  pathname={pathname}
+                  isOpen={openSubmenus[item.id] || false}
+                  onToggle={() => toggleSubmenu(item.id)}
+                  onMobileClose={() => setIsMobileMenuOpen(false)}
+                />
+              ))
+            )}
           </nav>
 
           {/* Footer - More Corporate */}
@@ -486,4 +598,3 @@ export default function Sidebar() {
     </>
   );
 }
-

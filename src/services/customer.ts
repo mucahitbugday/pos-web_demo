@@ -64,7 +64,7 @@ export const customerApi = {
   },
 
   // Müşteri oluştur/güncelle
-  async saveCustomer(customer: Partial<CustomerDTO>): Promise<{ success: boolean; data?: CustomerDTO; message?: string }> {
+  async saveCustomer(customer: Partial<CustomerDTO>): Promise<{ success: boolean; data?: CustomerDTO; message?: string; title?: string; type?: string }> {
     const response = await apiRequest<CustomerDTO>('/api/customer', {
       method: 'POST',
       body: JSON.stringify(customer),
@@ -74,17 +74,22 @@ export const customerApi = {
       return {
         success: true,
         data: new CustomerDTO(response.data),
+        message: response.message,
+        title: response.title,
+        type: response.type,
       };
     }
 
     return {
       success: false,
       message: response.message || 'Müşteri kaydedilemedi',
+      title: response.title,
+      type: response.type,
     };
   },
 
   // Müşteri sil
-  async deleteCustomer(id: number): Promise<{ success: boolean; message?: string }> {
+  async deleteCustomer(id: number): Promise<{ success: boolean; message?: string; title?: string; type?: string }> {
     const response = await apiRequest(`/api/customer/${id}`, {
       method: 'DELETE',
     });
@@ -92,6 +97,8 @@ export const customerApi = {
     return {
       success: response.success,
       message: response.message,
+      title: response.title,
+      type: response.type,
     };
   },
 };
