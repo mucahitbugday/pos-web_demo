@@ -52,6 +52,7 @@ export default function ProductDetailPage() {
       }
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, user]);
 
   const fetchProduct = async () => {

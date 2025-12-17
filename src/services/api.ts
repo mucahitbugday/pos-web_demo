@@ -60,6 +60,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // Eğer bu zaten retry'den geliyorsa veya refresh endpoint'iyse skip et
       if (originalRequest._retry || originalRequest.headers?.['X-Skip-Retry']) {
+        console.log('🚨 [API INTERCEPTOR] clearTokens çağrılıyor - Retry veya Skip-Retry flag var');
         tokenService.clearTokens();
         if (typeof window !== 'undefined') {
           window.location.href = '/login';
@@ -72,6 +73,7 @@ api.interceptors.response.use(
       try {
         const refreshToken = tokenService.getRefreshToken();
         if (!refreshToken) {
+          console.log('🚨 [API INTERCEPTOR] clearTokens çağrılıyor - Refresh token yok');
           tokenService.clearTokens();
           if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -101,6 +103,11 @@ api.interceptors.response.use(
             const existingUser = tokenService.getUser();
             const userToSave = responseData?.user || existingUser;
             
+            console.log('🔄 [API INTERCEPTOR] setTokens çağrılıyor - Token refresh başarılı', {
+              hasUser: !!userToSave,
+              userFromResponse: !!responseData?.user,
+              existingUser: !!existingUser
+            });
             tokenService.setTokens(newToken, newRefreshToken || refreshToken, userToSave);
 
             // Orijinal isteği yeni token ile tekrar dene
@@ -109,6 +116,7 @@ api.interceptors.response.use(
             }
             return api(originalRequest);
           } else {
+            console.log('🚨 [API INTERCEPTOR] clearTokens çağrılıyor - Token refresh başarısız (newToken yok)');
             tokenService.clearTokens();
             if (typeof window !== 'undefined') {
               window.location.href = '/login';
@@ -116,6 +124,7 @@ api.interceptors.response.use(
             return Promise.reject(error);
           }
         } else {
+          console.log('🚨 [API INTERCEPTOR] clearTokens çağrılıyor - Token refresh response başarısız');
           tokenService.clearTokens();
           if (typeof window !== 'undefined') {
             window.location.href = '/login';
@@ -123,6 +132,7 @@ api.interceptors.response.use(
           return Promise.reject(error);
         }
       } catch (refreshErr: any) {
+        console.log('🚨 [API INTERCEPTOR] clearTokens çağrılıyor - Token refresh exception:', refreshErr.message);
         tokenService.clearTokens();
         if (typeof window !== 'undefined') {
           window.location.href = '/login';

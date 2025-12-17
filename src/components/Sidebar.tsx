@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  ShoppingCart, 
-  BarChart3, 
-  Package, 
-  Users, 
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  BarChart3,
+  Package,
+  Users,
   Settings,
   Menu,
   X,
@@ -31,7 +31,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 // Icon mapping - title'a göre icon seç
 const getIconForTitle = (title: string): React.ComponentType<{ className?: string }> => {
   const titleLower = title.toLowerCase();
-  
+
   if (titleLower.includes('dashboard') || titleLower.includes('anasayfa')) {
     return LayoutDashboard;
   }
@@ -56,7 +56,7 @@ const getIconForTitle = (title: string): React.ComponentType<{ className?: strin
   if (titleLower.includes('marka') || titleLower.includes('brand')) {
     return Tag;
   }
-  
+
   // Default icon
   return FileText;
 };
@@ -73,22 +73,22 @@ const hasActiveChild = (item: MenuItemResponse, pathname: string): boolean => {
   if (normalizedUrl && pathname === normalizedUrl) {
     return true;
   }
-  
+
   if (item.children && item.children.length > 0) {
     return item.children.some(child => hasActiveChild(child, pathname));
   }
-  
+
   return false;
 };
 
 // Recursive submenu component
-function SubMenuItemComponent({ 
-  item, 
-  pathname, 
+function SubMenuItemComponent({
+  item,
+  pathname,
   level = 1,
-  onMobileClose 
-}: { 
-  item: MenuItemResponse; 
+  onMobileClose
+}: {
+  item: MenuItemResponse;
   pathname: string;
   level?: number;
   onMobileClose: () => void;
@@ -99,7 +99,7 @@ function SubMenuItemComponent({
   const [isOpen, setIsOpen] = useState(hasActiveChild(item, pathname));
 
   // Sort children by order
-  const sortedChildren = hasChildren 
+  const sortedChildren = hasChildren
     ? [...item.children].sort((a, b) => a.order - b.order)
     : [];
 
@@ -133,7 +133,7 @@ function SubMenuItemComponent({
             }
           }}
         >
-          <div 
+          <div
             className="w-1.5 h-1.5 rounded-full mr-3 transition-all"
             style={{
               backgroundColor: isActive ? 'var(--primary)' : 'var(--text-muted)',
@@ -142,7 +142,7 @@ function SubMenuItemComponent({
           />
           <span>{item.title}</span>
           {isActive && (
-            <div 
+            <div
               className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
               style={{ backgroundColor: 'var(--primary)' }}
             />
@@ -165,7 +165,7 @@ function SubMenuItemComponent({
             e.currentTarget.style.color = 'var(--text-muted)';
           }}
         >
-          <div 
+          <div
             className="w-1.5 h-1.5 rounded-full mr-3 transition-all"
             style={{
               backgroundColor: 'var(--text-muted)',
@@ -174,7 +174,7 @@ function SubMenuItemComponent({
           />
           <span className="flex-1">{item.title}</span>
           {hasChildren && (
-            <ChevronDown 
+            <ChevronDown
               className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
             />
           )}
@@ -184,13 +184,12 @@ function SubMenuItemComponent({
       {/* Nested children */}
       {hasChildren && (
         <div
-          className={`overflow-hidden transition-all duration-300 ease-in-out ${
-            isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
-          }`}
+          className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
+            }`}
         >
-          <div 
+          <div
             className="px-2 pt-2 pb-2 space-y-0.5 rounded-lg"
-            style={{ 
+            style={{
               backgroundColor: 'var(--submenu-bg)',
             }}
           >
@@ -210,16 +209,16 @@ function SubMenuItemComponent({
   );
 }
 
-function MenuItemComponent({ 
-  item, 
-  pathname, 
-  isOpen, 
-  onToggle, 
-  onMobileClose 
-}: { 
-  item: MenuItemResponse; 
-  pathname: string; 
-  isOpen: boolean; 
+function MenuItemComponent({
+  item,
+  pathname,
+  isOpen,
+  onToggle,
+  onMobileClose
+}: {
+  item: MenuItemResponse;
+  pathname: string;
+  isOpen: boolean;
   onToggle: () => void;
   onMobileClose: () => void;
 }) {
@@ -230,7 +229,7 @@ function MenuItemComponent({
   const Icon = getIconForTitle(item.title);
 
   // Sort children by order
-  const sortedChildren = hasChildren 
+  const sortedChildren = hasChildren
     ? [...item.children].sort((a, b) => a.order - b.order)
     : [];
 
@@ -263,7 +262,7 @@ function MenuItemComponent({
             }
           }}
         >
-          <div 
+          <div
             className="w-8 h-8 rounded-lg flex items-center justify-center mr-3 flex-shrink-0 transition-colors"
             style={{
               backgroundColor: isActive ? 'var(--primary)' : 'var(--surface-variant)',
@@ -274,7 +273,7 @@ function MenuItemComponent({
           </div>
           <span className="text-sm font-medium">{item.title}</span>
           {(isActive || isSubmenuActive || isOpen) && (
-            <div 
+            <div
               className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
               style={{ backgroundColor: 'var(--primary)' }}
             />
@@ -303,7 +302,7 @@ function MenuItemComponent({
           }}
         >
           <div className="flex items-center flex-1 min-w-0">
-            <div 
+            <div
               className="w-8 h-8 rounded-lg flex items-center justify-center mr-3 flex-shrink-0 transition-colors"
               style={{
                 backgroundColor: isSubmenuActive ? 'var(--primary)' : 'var(--surface-variant)',
@@ -316,13 +315,13 @@ function MenuItemComponent({
           </div>
           <div className="flex items-center gap-2">
             {hasChildren && (
-              <ChevronDown 
+              <ChevronDown
                 className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
               />
             )}
           </div>
           {(isSubmenuActive || isOpen) && (
-            <div 
+            <div
               className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 rounded-r-full"
               style={{ backgroundColor: 'var(--primary)' }}
             />
@@ -333,13 +332,12 @@ function MenuItemComponent({
       {/* Submenu */}
       {hasChildren && (
         <div
-          className={`overflow-hidden transition-all duration-300 ease-in-out ${
-            isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
-          }`}
+          className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-96 opacity-100 mt-1' : 'max-h-0 opacity-0'
+            }`}
         >
-          <div 
+          <div
             className="px-4 pt-2 pb-2 space-y-0.5 rounded-lg"
-            style={{ 
+            style={{
               backgroundColor: 'var(--submenu-bg)',
             }}
           >
@@ -368,22 +366,23 @@ function UserInfo() {
     setIsMounted(true);
     const loadUserFromCookie = () => {
       const cookieUser = tokenService.getUser();
+      console.log('__________________',cookieUser);
       if (cookieUser) {
-        setUser(cookieUser);
+        setUser(cookieUser as UserDTO);
       }
     };
 
     loadUserFromCookie();
-    
+
     // Cookie değişikliklerini dinle (her 1 saniyede bir kontrol et)
     const interval = setInterval(loadUserFromCookie, 1000);
-    
+
     return () => clearInterval(interval);
   }, []);
-  
+
   return (
     <div className="flex items-center gap-3 mb-3">
-      <div 
+      <div
         className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
         style={{ backgroundColor: 'var(--primary)' }}
       >
@@ -422,7 +421,7 @@ export default function Sidebar() {
           // Sort by order
           const sorted = [...response.data].sort((a, b) => a.order - b.order);
           setMenuItems(sorted);
-          
+
           // Initialize open submenus based on active path
           const initialOpen: Record<string, boolean> = {};
           sorted.forEach(item => {
@@ -453,7 +452,7 @@ export default function Sidebar() {
   // Pathname değiştiğinde aktif submenu'leri açık tut
   useEffect(() => {
     if (menuItems.length === 0) return;
-    
+
     setOpenSubmenus(prev => {
       const newOpenSubmenus: Record<string, boolean> = { ...prev };
       menuItems.forEach(item => {
@@ -481,7 +480,7 @@ export default function Sidebar() {
       <button
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-lg shadow-lg backdrop-blur-sm"
-        style={{ 
+        style={{
           backgroundColor: 'var(--sidebar-bg)',
           borderColor: 'var(--sidebar-border)',
           borderWidth: '1px',
@@ -517,15 +516,15 @@ export default function Sidebar() {
       >
         <div className="flex flex-col h-full">
           {/* Logo Section - More Corporate */}
-          <div 
+          <div
             className="flex items-center h-20 px-4 lg:px-6 border-b"
-            style={{ 
+            style={{
               borderColor: 'var(--sidebar-border)',
               backgroundColor: 'var(--sidebar-bg)',
             }}
           >
             <div className="flex items-center gap-3 w-full">
-              <div 
+              <div
                 className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
                 style={{ backgroundColor: 'var(--primary)' }}
               >
@@ -585,15 +584,15 @@ export default function Sidebar() {
           </nav>
 
           {/* Footer - More Corporate */}
-          <div 
+          <div
             className="p-4 border-t"
-            style={{ 
+            style={{
               borderColor: 'var(--sidebar-border)',
               backgroundColor: 'var(--sidebar-bg)',
             }}
           >
             <UserInfo />
-            <p className="text-xs text-center pt-2 border-t" style={{ 
+            <p className="text-xs text-center pt-2 border-t" style={{
               color: 'var(--text-muted)',
               borderColor: 'var(--border-color)'
             }}>

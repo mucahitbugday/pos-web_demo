@@ -33,7 +33,7 @@ export interface RefreshTokenRequest {
 // Token storage keys
 const TOKEN_KEY = 'lorapos_token';
 const REFRESH_TOKEN_KEY = 'lorapos_refresh_token';
-const USER_KEY = 'lorapos_user';
+const USER_KEY = 'lorapos_user_x';
 
 // Cookie ayarları - Güvenli
 const getCookieOptions = () => {
@@ -50,40 +50,52 @@ const getCookieOptions = () => {
 export const tokenService = {
   getToken(): string | null {
     if (typeof window === 'undefined') return null;
-    return Cookies.get(TOKEN_KEY) || null;
+    const token = Cookies.get(TOKEN_KEY) || null;
+    console.log('🔍 [COOKIE GET] TOKEN:', token ? 'EXISTS' : 'NULL', new Error().stack?.split('\n')[2]?.trim());
+    return token;
   },
 
   getRefreshToken(): string | null {
     if (typeof window === 'undefined') return null;
-    return Cookies.get(REFRESH_TOKEN_KEY) || null;
+    const refreshToken = Cookies.get(REFRESH_TOKEN_KEY) || null;
+    console.log('🔍 [COOKIE GET] REFRESH_TOKEN:', refreshToken ? 'EXISTS' : 'NULL', new Error().stack?.split('\n')[2]?.trim());
+    return refreshToken;
   },
 
   getUser(): UserDTO | null {
     if (typeof window === 'undefined') return null;
     const userCookie = Cookies.get(USER_KEY);
-    return userCookie ? new UserDTO(JSON.parse(userCookie)) : null;
+    const user = userCookie ? new UserDTO(JSON.parse(userCookie)) : null;
+    console.log('🔍 [COOKIE GET] USER:', user ? `EXISTS (ID: ${user.UserID}, Name: ${user.Name})` : 'NULL', new Error().stack?.split('\n')[2]?.trim());
+    return user;
   },
 
   setTokens(token: string, refreshToken: string, user: any): void {
     if (typeof window === 'undefined') return;
 
     const cookieOptions = getCookieOptions();
+    const stackTrace = new Error().stack?.split('\n').slice(2, 5).map(line => line.trim()).join(' -> ') || 'unknown';
 
-    // Token'ları cookie'ye kaydet
+    console.log('💾 [COOKIE SET] TOKEN:', token ? 'SET' : 'NULL', '| Stack:', stackTrace);
     Cookies.set(TOKEN_KEY, token, cookieOptions);
+
+    console.log('💾 [COOKIE SET] REFRESH_TOKEN:', refreshToken ? 'SET' : 'NULL', '| Stack:', stackTrace);
     Cookies.set(REFRESH_TOKEN_KEY, refreshToken, cookieOptions);
+
     // Kullanıcı bilgilerini UserDTO modeli ile cookie'ye kaydet
     // User bilgisi varsa güncelle, yoksa mevcut bilgiyi koru
     if (user) {
       const userDTO = new UserDTO(user);
+      console.log('💾 [COOKIE SET] USER:', `SET (ID: ${userDTO.UserID}, Name: ${userDTO.Name})`, '| Stack:', stackTrace);
       Cookies.set(USER_KEY, JSON.stringify(userDTO), cookieOptions);
     } else {
+      console.log('⚠️ [COOKIE SET] USER: NULL - User bilgisi yok, cookie güncellenmedi', '| Stack:', stackTrace);
       // User bilgisi yoksa mevcut user bilgisini koru (sadece token'ları güncelle)
-      const existingUser = this.getUser();
-      if (existingUser) {
-        // Mevcut user bilgisini koru, sadece token'ları güncelle
-        Cookies.set(USER_KEY, JSON.stringify(existingUser), cookieOptions);
-      }
+      // const existingUser = this.getUser();
+      // if (existingUser) {
+      //   // Mevcut user bilgisini koru, sadece token'ları güncelle
+      //   Cookies.set(USER_KEY, JSON.stringify(existingUser), cookieOptions);
+      // }
     }
   },
 
@@ -91,10 +103,15 @@ export const tokenService = {
     if (typeof window === 'undefined') return;
 
     const cookieOptions = getCookieOptions();
+    const stackTrace = new Error().stack?.split('\n').slice(2, 5).map(line => line.trim()).join(' -> ') || 'unknown';
 
-    // Cookie'leri sil
+    console.log('🗑️ [COOKIE REMOVE] TOKEN:', 'REMOVED', '| Stack:', stackTrace);
     Cookies.remove(TOKEN_KEY, { path: cookieOptions.path });
+
+    console.log('🗑️ [COOKIE REMOVE] REFRESH_TOKEN:', 'REMOVED', '| Stack:', stackTrace);
     Cookies.remove(REFRESH_TOKEN_KEY, { path: cookieOptions.path });
+
+    console.log('🗑️ [COOKIE REMOVE] USER:', 'REMOVED', '| Stack:', stackTrace);
     Cookies.remove(USER_KEY, { path: cookieOptions.path });
   },
 
@@ -192,7 +209,8 @@ export const authApi = {
       const apiResponse = response.data;
 
       if (apiResponse.status && apiResponse.data) {
-        const newToken = apiResponse.data.token;
+        // Backend'den dönen token formatını kontrol et (login ile tutarlı)
+        const newToken = apiResponse.data.token || apiResponse.data.accessToken;
         const newRefreshToken = apiResponse.data.refreshToken || refreshToken;
         // User bilgisi gelmezse mevcut user bilgisini koru
         const existingUser = tokenService.getUser();

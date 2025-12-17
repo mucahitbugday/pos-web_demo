@@ -30,13 +30,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUserInfo = useCallback(async () => {
     try {
       const response = await userApi.getUserInfo();
-      if (response.success && response.data) {
+      if (response.status && response.data) {
         // UserDTO'yu User interface'ine dönüştür
         const userData: UserDTO = {
           ...response.data,
         };
         setUser(userData as UserDTO);
         // Cookie'ye kaydet
+        console.log('📝 [AUTH CONTEXT] setTokens çağrılıyor - fetchUserInfo başarılı');
         tokenService.setTokens(
           tokenService.getToken() || '',
           tokenService.getRefreshToken() || '',
@@ -77,9 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               // API'den güncel kullanıcı bilgilerini çek
               await fetchUserInfo();
             } else {
+              console.log('🚨 [AUTH CONTEXT] clearTokens çağrılıyor - Refresh token response başarısız');
               tokenService.clearTokens();
             }
           } catch (error) {
+            console.log('🚨 [AUTH CONTEXT] clearTokens çağrılıyor - Refresh token exception');
             tokenService.clearTokens();
           }
         }
@@ -88,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     initAuth();
-  }, []);
+  }, [fetchUserInfo]);
 
   // Protected routes kontrolü
   useEffect(() => {
@@ -129,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Logout error:', error);
     } finally {
       setUser(null);
+      console.log('🚨 [AUTH CONTEXT] clearTokens çağrılıyor - Logout');
       tokenService.clearTokens();
       router.push('/login');
     }

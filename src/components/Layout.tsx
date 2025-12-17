@@ -44,9 +44,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }
           return prevUser;
         });
-      } else if (user) {
-        // Cookie'de user yoksa ama state'te varsa, state'i temizle
-        setUser(null);
+      } else {
+        // Cookie'de user yoksa, state'i temizle
+        setUser(prevUser => {
+          if (prevUser) {
+            return null;
+          }
+          return prevUser;
+        });
       }
     }, 3000); // 3 saniyede bir kontrol et
     

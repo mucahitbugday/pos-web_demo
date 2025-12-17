@@ -33,9 +33,10 @@ export default function ProfilePage() {
 
       // API'den güncel bilgileri çek
       const response = await userApi.getUserInfo();
-      if (response.success && response.data) {
+      if (response.status && response.data) {
         setUser(response.data);
         // Cookie'yi güncelle
+        console.log('📝 [PROFILE PAGE] setTokens çağrılıyor - Profil yüklendi');
         tokenService.setTokens(
           tokenService.getToken() || '',
           tokenService.getRefreshToken() || '',
@@ -95,7 +96,7 @@ export default function ProfilePage() {
       const response = await userApi.updateProfile(updateData);
       await swal.showApiResponse(
         {
-          success: response.success,
+          success: response.status,
           title: response.title,
           message: response.message,
           type: response.type,
@@ -104,8 +105,9 @@ export default function ProfilePage() {
         'Profil başarıyla güncellendi'
       );
 
-      if (response.success && response.data) {
+      if (response.status && response.data) {
         // Cookie'yi güncelle
+        console.log('📝 [PROFILE PAGE] setTokens çağrılıyor - Profil güncellendi');
         tokenService.setTokens(
           tokenService.getToken() || '',
           tokenService.getRefreshToken() || '',
