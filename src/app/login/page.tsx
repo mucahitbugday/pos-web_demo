@@ -8,8 +8,8 @@ import swal from '@/utils/swal';
 export default function LoginPage() {
   const { login } = useAuth();
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: 'mucahit@pos.com',
+    password: '123456',
     rememberMe: false,
   });
   const [showPassword, setShowPassword] = useState(false);
