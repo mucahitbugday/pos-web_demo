@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Layout from '@/components/Layout';
 import StatCard from '@/components/StatCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { salesApi, SalesSummary } from '@/services/sales';
@@ -63,17 +62,14 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <LoadingSpinner size="lg" />
-          <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <LoadingSpinner size="lg" />
+        <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-6">
         {/* Page Header */}
         <div>
@@ -147,6 +143,5 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }

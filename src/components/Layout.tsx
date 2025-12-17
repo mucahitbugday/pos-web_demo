@@ -2,13 +2,20 @@
 
 import Sidebar from './Sidebar';
 import { Bell, Search, User, HelpCircle, LogOut } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo } from 'react';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { tokenService } from '@/services/auth';
 import { UserDTO } from '@/types/models';
 import swal from '@/utils/swal';
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+function Layout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  
+  // Login sayfasında Layout'u render etme
+  if (pathname === '/login') {
+    return <>{children}</>;
+  }
   const { logout: logoutAuth } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   // Hydration mismatch'i önlemek için başlangıçta null
@@ -337,4 +344,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+// React.memo ile sarmala - children değiştiğinde render et
+export default memo(Layout);
 

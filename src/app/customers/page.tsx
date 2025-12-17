@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import Pagination from '@/components/Pagination';
 import { customerApi } from '@/services/customer';
@@ -124,17 +123,14 @@ export default function CustomersPage() {
 
   if (loading && customers.length === 0) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <LoadingSpinner size="lg" />
-          <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <LoadingSpinner size="lg" />
+        <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-4">
         {/* Minimal Header */}
         <div className="flex items-center justify-between">
@@ -438,6 +434,5 @@ export default function CustomersPage() {
           )}
         </div>
       </div>
-    </Layout>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Layout from '@/components/Layout';
 import { User, Save, X, Mail, Building2, MapPin, Phone, Globe, Image as ImageIcon, Lock } from 'lucide-react';
 import { tokenService } from '@/services/auth';
 import { userApi } from '@/services/user';
@@ -137,16 +136,13 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <LoadingSpinner size="lg" />
-        </div>
-      </Layout>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <LoadingSpinner size="lg" />
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-6">
         {/* Header */}
         <div>
@@ -576,6 +572,5 @@ export default function ProfilePage() {
           </div>
         </form>
       </div>
-    </Layout>
   );
 }

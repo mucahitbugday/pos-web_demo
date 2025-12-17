@@ -1,11 +1,9 @@
 'use client';
 
-import Layout from '@/components/Layout';
 import { Package } from 'lucide-react';
 
 export default function ProductsReportsPage() {
   return (
-    <Layout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Ürün Raporları</h1>
@@ -24,7 +22,6 @@ export default function ProductsReportsPage() {
           <p style={{ color: 'var(--text-muted)' }}>Bu bölüm yakında eklenecektir.</p>
         </div>
       </div>
-    </Layout>
   );
 }
 

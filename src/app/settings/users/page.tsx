@@ -1,11 +1,9 @@
 'use client';
 
-import Layout from '@/components/Layout';
 import { UserCircle } from 'lucide-react';
 
 export default function UsersPage() {
   return (
-    <Layout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Kullanıcılar</h1>
@@ -24,7 +22,6 @@ export default function UsersPage() {
           <p style={{ color: 'var(--text-muted)' }}>Bu bölüm yakında eklenecektir.</p>
         </div>
       </div>
-    </Layout>
   );
 }
 

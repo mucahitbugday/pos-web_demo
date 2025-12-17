@@ -22,7 +22,7 @@ import {
   Folder,
   Tag
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { tokenService } from '@/services/auth';
 import { UserDTO } from '@/types/models';
 import { helperApi, MenuItemResponse } from '@/services/helper';
@@ -366,7 +366,6 @@ function UserInfo() {
     setIsMounted(true);
     const loadUserFromCookie = () => {
       const cookieUser = tokenService.getUser();
-      console.log('__________________',cookieUser);
       if (cookieUser) {
         setUser(cookieUser as UserDTO);
       }
@@ -374,8 +373,8 @@ function UserInfo() {
 
     loadUserFromCookie();
 
-    // Cookie değişikliklerini dinle (her 1 saniyede bir kontrol et)
-    const interval = setInterval(loadUserFromCookie, 1000);
+    // Cookie değişikliklerini dinle (daha uzun aralıklarla - gereksiz kontrolleri önlemek için)
+    const interval = setInterval(loadUserFromCookie, 10000); // 10 saniyede bir kontrol et
 
     return () => clearInterval(interval);
   }, []);
@@ -405,7 +404,7 @@ function UserInfo() {
   );
 }
 
-export default function Sidebar() {
+function Sidebar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([]);
@@ -413,14 +412,28 @@ export default function Sidebar() {
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
   // Fetch menu list from API - Sadece bir kez yükle (component mount olduğunda)
+  // useRef ile çift yüklemeyi önle
+  const fetchingMenuRef = React.useRef(false);
+  const menuLoadedRef = React.useRef(false);
+
   useEffect(() => {
+    // Eğer menü zaten yüklenmişse tekrar yükleme
+    if (menuLoadedRef.current || fetchingMenuRef.current) {
+      console.log('⚠️ [SIDEBAR] Menu zaten yüklenmiş veya yükleniyor, yeni istek atılmadı');
+      setLoading(false);
+      return;
+    }
+
+    fetchingMenuRef.current = true;
     const fetchMenuList = async () => {
       try {
+        console.log('📡 [SIDEBAR] Menu listesi API çağrısı başlatıldı');
         const response = await helperApi.getMenuList();
         if (response.success && response.data) {
           // Sort by order
           const sorted = [...response.data].sort((a, b) => a.order - b.order);
           setMenuItems(sorted);
+          menuLoadedRef.current = true;
 
           // Initialize open submenus based on active path
           const initialOpen: Record<string, boolean> = {};
@@ -442,6 +455,7 @@ export default function Sidebar() {
         setMenuItems([]);
       } finally {
         setLoading(false);
+        fetchingMenuRef.current = false;
       }
     };
 
@@ -612,3 +626,6 @@ export default function Sidebar() {
     </>
   );
 }
+
+// React.memo ile sarmala - pathname değiştiğinde sadece pathname prop'u değişirse render et
+export default React.memo(Sidebar);

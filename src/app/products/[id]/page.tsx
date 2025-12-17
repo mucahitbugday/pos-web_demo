@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { productApi } from '@/services/product';
 import { ProductDTO } from '@/types/models';
@@ -163,17 +162,14 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <LoadingSpinner size="lg" />
-          <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <LoadingSpinner size="lg" />
+        <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -829,7 +825,6 @@ export default function ProductDetailPage() {
           </div>
         </form>
       </div>
-    </Layout>
   );
 }
 

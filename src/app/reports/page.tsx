@@ -1,11 +1,9 @@
 'use client';
 
-import Layout from '@/components/Layout';
 import { BarChart3 } from 'lucide-react';
 
 export default function ReportsPage() {
   return (
-    <Layout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Raporlar</h1>
@@ -24,7 +22,6 @@ export default function ReportsPage() {
           <p style={{ color: 'var(--text-muted)' }}>Bu bölüm yakında eklenecektir.</p>
         </div>
       </div>
-    </Layout>
   );
 }
 

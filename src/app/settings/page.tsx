@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Layout from '@/components/Layout';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Moon, Sun, Palette } from 'lucide-react';
 
@@ -9,7 +8,6 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <Layout>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Ayarlar</h1>
@@ -128,7 +126,6 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
 

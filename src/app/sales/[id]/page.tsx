@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { salesApi, Sale } from '@/services/sales';
 import { ArrowLeft, Printer, Download } from 'lucide-react';
@@ -84,39 +83,34 @@ export default function SaleDetailPage() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <LoadingSpinner size="lg" />
-          <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <LoadingSpinner size="lg" />
+        <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
+      </div>
     );
   }
 
   if (!sale) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64">
-          <p className="mb-4" style={{ color: 'var(--text-muted)' }}>Satış bulunamadı</p>
-          <button
-            onClick={() => router.push('/sales')}
-            style={{ color: 'var(--primary)' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = 'var(--primary-hover)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'var(--primary)';
-            }}
-          >
-            Satışlar listesine dön
-          </button>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64">
+        <p className="mb-4" style={{ color: 'var(--text-muted)' }}>Satış bulunamadı</p>
+        <button
+          onClick={() => router.push('/sales')}
+          style={{ color: 'var(--primary)' }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = 'var(--primary-hover)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = 'var(--primary)';
+          }}
+        >
+          Satışlar listesine dön
+        </button>
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -289,7 +283,6 @@ export default function SaleDetailPage() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
 

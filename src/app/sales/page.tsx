@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { salesApi, Sale } from '@/services/sales';
 import { Search, Download, Eye, Calendar, User, CreditCard } from 'lucide-react';
@@ -111,17 +110,14 @@ export default function SalesPage() {
 
   if (loading) {
     return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <LoadingSpinner size="lg" />
-          <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
-        </div>
-      </Layout>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <LoadingSpinner size="lg" />
+        <div style={{ color: 'var(--text-muted)' }}>Yükleniyor...</div>
+      </div>
     );
   }
 
   return (
-    <Layout>
       <div className="space-y-4">
         {/* Minimal Header */}
         <div className="flex items-center justify-between">
@@ -292,7 +288,6 @@ export default function SalesPage() {
           )}
         </div>
       </div>
-    </Layout>
   );
 }
 
