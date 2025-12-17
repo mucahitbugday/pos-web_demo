@@ -386,24 +386,9 @@ export default function Sidebar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [menuItems, setMenuItems] = useState<MenuItemResponse[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // Initialize open submenus based on active path
-  const getInitialOpenSubmenus = () => {
-    const open: Record<string, boolean> = {};
-    menuItems.forEach(item => {
-      if (item.children && item.children.length > 0) {
-        const hasActive = hasActiveChild(item, pathname);
-        if (hasActive) {
-          open[item.id] = true;
-        }
-      }
-    });
-    return open;
-  };
-
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
-  // Fetch menu list from API
+  // Fetch menu list from API - Sadece API'den gelen menü listesi kullanılıyor
   useEffect(() => {
     const fetchMenuList = async () => {
       try {
@@ -413,7 +398,7 @@ export default function Sidebar() {
           const sorted = [...response.data].sort((a, b) => a.order - b.order);
           setMenuItems(sorted);
           
-          // Initialize open submenus
+          // Initialize open submenus based on active path
           const initialOpen: Record<string, boolean> = {};
           sorted.forEach(item => {
             if (item.children && item.children.length > 0) {
@@ -424,16 +409,20 @@ export default function Sidebar() {
             }
           });
           setOpenSubmenus(initialOpen);
+        } else {
+          // API'den menü gelmezse boş liste
+          setMenuItems([]);
         }
       } catch (error) {
         console.error('Menü listesi yüklenirken hata oluştu:', error);
+        setMenuItems([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchMenuList();
-  }, []);
+  }, [pathname]);
 
   // Pathname değiştiğinde aktif submenu'leri açık tut
   useEffect(() => {
