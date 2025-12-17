@@ -360,9 +360,12 @@ function MenuItemComponent({
 }
 
 function UserInfo() {
+  // Hydration mismatch'i önlemek için başlangıçta null
   const [user, setUser] = useState<UserDTO | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    setIsMounted(true);
     const loadUserFromCookie = () => {
       const cookieUser = tokenService.getUser();
       if (cookieUser) {

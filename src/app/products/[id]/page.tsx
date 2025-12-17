@@ -48,7 +48,7 @@ export default function ProductDetailPage() {
     } else {
       // Yeni ürün ekleme modu
       if (user) {
-        setProduct(prev => ({ ...prev, SessionUserID: user.id as any }));
+        setProduct(prev => ({ ...prev, SessionUserID: user.UserID }));
       }
       setLoading(false);
     }

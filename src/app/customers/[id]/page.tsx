@@ -51,7 +51,7 @@ export default function CustomerDetailPage() {
     } else {
       // Yeni müşteri ekleme modu
       if (user) {
-        setCustomer(prev => ({ ...prev, SessionUserID: user.id as any }));
+        setCustomer(prev => ({ ...prev, SessionUserID: user.UserID }));
       }
       setLoading(false);
     }

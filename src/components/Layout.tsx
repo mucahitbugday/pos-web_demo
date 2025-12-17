@@ -8,24 +8,16 @@ import { tokenService } from '@/services/auth';
 import { UserDTO } from '@/types/models';
 import swal from '@/utils/swal';
 
-// Cookie'den user bilgisini hemen yükle (SSR için)
-const getInitialUser = (): UserDTO | null => {
-  if (typeof window === 'undefined') return null;
-  try {
-    return tokenService.getUser();
-  } catch (error) {
-    return null;
-  }
-};
-
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { logout: logoutAuth } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
-  // Sayfa yenilendiğinde cookie'den hemen yükle
-  const [user, setUser] = useState<UserDTO | null>(getInitialUser);
+  // Hydration mismatch'i önlemek için başlangıçta null
+  const [user, setUser] = useState<UserDTO | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
-  // Cookie'den kullanıcı bilgilerini al ve koru
+  // Hydration sonrası cookie'den kullanıcı bilgilerini yükle
   useEffect(() => {
+    setIsMounted(true);
     const loadUserFromCookie = () => {
       try {
         const cookieUser = tokenService.getUser();
@@ -37,7 +29,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }
     };
 
-    // İlk yükleme (sayfa yenilendiğinde de çalışır)
+    // İlk yükleme
     loadUserFromCookie();
 
     // Cookie değişikliklerini dinle
@@ -52,6 +44,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }
           return prevUser;
         });
+      } else if (user) {
+        // Cookie'de user yoksa ama state'te varsa, state'i temizle
+        setUser(null);
       }
     }, 3000); // 3 saniyede bir kontrol et
     
@@ -69,13 +64,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // User bilgisi kaybolduğunda tekrar yükle
   useEffect(() => {
-    if (!user) {
+    if (isMounted && !user) {
       const cookieUser = tokenService.getUser();
       if (cookieUser) {
         setUser(cookieUser);
       }
     }
-  }, [user]);
+  }, [user, isMounted]);
 
   const handleLogout = async () => {
     const result = await swal.confirm(
