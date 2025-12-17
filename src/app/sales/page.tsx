@@ -17,11 +17,14 @@ export default function SalesPage() {
     const fetchSales = async () => {
       try {
         const response = await salesApi.getAllSales();
-        if (response.success) {
+        if (response.success && response.data) {
           setSales(response.data);
+        } else {
+          setSales([]);
         }
       } catch (error) {
         console.error('Satışlar yüklenirken hata oluştu:', error);
+        setSales([]);
       } finally {
         setLoading(false);
       }

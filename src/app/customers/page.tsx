@@ -428,6 +428,8 @@ export default function CustomersPage() {
                     currentPage={currentPage}
                     totalPages={totalPages}
                     onPageChange={setCurrentPage}
+                    itemsPerPage={itemsPerPage}
+                    totalItems={totalItems}
                   />
                 </div>
               )}

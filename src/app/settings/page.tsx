@@ -38,12 +38,11 @@ export default function SettingsPage() {
             <button
               onClick={() => setTheme('dark')}
               className={`p-4 rounded-lg border-2 transition-all ${
-                theme === 'dark' ? 'ring-2' : ''
+                theme === 'dark' ? 'ring-2 ring-[var(--primary)]' : ''
               }`}
               style={{
                 backgroundColor: theme === 'dark' ? 'var(--primary-light)' : 'var(--surface)',
                 borderColor: theme === 'dark' ? 'var(--primary)' : 'var(--border-color)',
-                ringColor: theme === 'dark' ? 'var(--primary)' : 'transparent',
               }}
               onMouseEnter={(e) => {
                 if (theme !== 'dark') {
@@ -85,12 +84,11 @@ export default function SettingsPage() {
             <button
               onClick={() => setTheme('light')}
               className={`p-4 rounded-lg border-2 transition-all ${
-                theme === 'light' ? 'ring-2' : ''
+                theme === 'light' ? 'ring-2 ring-[var(--primary)]' : ''
               }`}
               style={{
                 backgroundColor: theme === 'light' ? 'var(--primary-light)' : 'var(--surface)',
                 borderColor: theme === 'light' ? 'var(--primary)' : 'var(--border-color)',
-                ringColor: theme === 'light' ? 'var(--primary)' : 'transparent',
               }}
               onMouseEnter={(e) => {
                 if (theme !== 'light') {

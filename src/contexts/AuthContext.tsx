@@ -6,16 +6,10 @@ import { tokenService, authApi, LoginRequest } from '@/services/auth';
 import { userApi } from '@/services/user';
 import { UserDTO } from '@/types/models';
 
-interface User {
-  id: string | number;
-  email: string;
-  name?: string;
-  surname?: string;
-  [key: string]: any;
-}
+
 
 interface AuthContextType {
-  user: User | null;
+  user: UserDTO | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<{ success: boolean; message?: string }>;
@@ -27,7 +21,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -38,14 +32,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await userApi.getUserInfo();
       if (response.success && response.data) {
         // UserDTO'yu User interface'ine dönüştür
-        const userData: User = {
-          id: response.data.UserID || response.data.id || 0,
-          email: response.data.Email || response.data.email || '',
-          name: response.data.Name || response.data.name,
-          surname: response.data.Surname || response.data.surname,
+        const userData: UserDTO = {
           ...response.data,
         };
-        setUser(userData);
+        setUser(userData as UserDTO);
         // Cookie'ye kaydet
         tokenService.setTokens(
           tokenService.getToken() || '',
@@ -65,7 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const token = tokenService.getToken();
 
       if (token && storedUser) {
-        setUser(storedUser);
+        // UserDTO'yu User interface'ine dönüştür
+        const userData: UserDTO = {
+          ...storedUser
+        };
+        setUser(userData as UserDTO);
         // API'den güncel kullanıcı bilgilerini çek
         await fetchUserInfo();
       } else {
@@ -74,8 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (refreshToken) {
           try {
             const response = await authApi.refreshToken();
-            if (response.success && response.data) {
-              setUser(response.data.user);
+            if (response.success && response.data && response.data.user) {
+              const user = response.data.user as any;
+              const userData: UserDTO = {
+                ...user,
+              };
+              setUser(userData as UserDTO);
               // API'den güncel kullanıcı bilgilerini çek
               await fetchUserInfo();
             } else {
@@ -95,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Protected routes kontrolü
   useEffect(() => {
     if (isLoading) return;
-    
+
     const isPublicRoute = pathname === '/login';
     const isAuthenticated = tokenService.isAuthenticated() || !!user;
 
@@ -109,8 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (credentials: LoginRequest) => {
     try {
       const response = await authApi.login(credentials);
-      if (response.success && response.data) {
-        setUser(response.data.user);
+      if (response.success && response.data && response.data.user) {
+        const user = response.data.user as any;
+        const userData: UserDTO = {
+          ...user,
+        };
+        setUser(userData as UserDTO);
         router.push('/');
         return { success: true };
       }
@@ -135,8 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshAuth = async () => {
     try {
       const response = await authApi.refreshToken();
-      if (response.success && response.data) {
-        setUser(response.data.user);
+      if (response.success && response.data && response.data.user) {
+        const user = response.data.user as any;
+        const userData: UserDTO = {
+          ...user,
+        };
+        setUser(userData as UserDTO);
       } else {
         logout();
       }
