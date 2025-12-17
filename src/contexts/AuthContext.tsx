@@ -1,10 +1,11 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { tokenService, authApi, LoginRequest } from '@/services/auth';
+import { userApi, UserInfo } from '@/services/user';
 
-interface User {
+interface User extends UserInfo {
   id: string;
   email: string;
   name?: string;
@@ -17,6 +18,7 @@ interface AuthContextType {
   login: (credentials: LoginRequest) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
+  fetchUserInfo: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -27,6 +29,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
+  // Kullanıcı bilgilerini API'den çek
+  const fetchUserInfo = useCallback(async () => {
+    try {
+      const response = await userApi.getUserInfo();
+      if (response.success && response.data) {
+        setUser(response.data as User);
+        // localStorage'a da kaydet
+        tokenService.setTokens(
+          tokenService.getToken() || '',
+          tokenService.getRefreshToken() || '',
+          response.data
+        );
+      }
+    } catch (error) {
+      console.error('Kullanıcı bilgileri alınamadı:', error);
+    }
+  }, []);
+
   useEffect(() => {
     // Sayfa yüklendiğinde token kontrolü
     const initAuth = async () => {
@@ -35,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (token && storedUser) {
         setUser(storedUser);
+        // API'den güncel kullanıcı bilgilerini çek
+        await fetchUserInfo();
       } else {
         // Token yoksa veya geçersizse refresh dene
         const refreshToken = tokenService.getRefreshToken();
@@ -43,6 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const response = await authApi.refreshToken();
             if (response.success && response.data) {
               setUser(response.data.user);
+              // API'den güncel kullanıcı bilgilerini çek
+              await fetchUserInfo();
             } else {
               tokenService.clearTokens();
             }
@@ -119,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         refreshAuth,
+        fetchUserInfo,
       }}
     >
       {children}

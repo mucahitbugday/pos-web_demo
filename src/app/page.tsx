@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
 import StatCard from '@/components/StatCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { salesApi, SalesSummary } from '@/services/api';
+import { salesApi, SalesSummary } from '@/services/sales';
 import { DollarSign, ShoppingCart, TrendingUp, Package } from 'lucide-react';
 
 export default function Dashboard() {

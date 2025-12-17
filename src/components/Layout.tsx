@@ -2,13 +2,20 @@
 
 import Sidebar from './Sidebar';
 import { Bell, Search, User, HelpCircle, LogOut } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import swal from '@/utils/swal';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { user, logout: logoutAuth } = useAuth();
+  const { user, logout: logoutAuth, fetchUserInfo } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+
+  // Component mount olduğunda kullanıcı bilgilerini çek
+  useEffect(() => {
+    if (user) {
+      fetchUserInfo();
+    }
+  }, [user, fetchUserInfo]);
 
   const handleLogout = async () => {
     const result = await swal.confirm(
@@ -159,10 +166,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="hidden lg:block text-left">
                   <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>
-                    {user?.name || user?.email || 'Admin'}
+                    {user?.name 
+                      ? `${user.name}${user.surname ? ` ${user.surname}` : ''}`.trim()
+                      : user?.email || 'Admin'}
                   </p>
                   <p className="text-xs leading-tight" style={{ color: 'var(--text-muted)' }}>
-                    {user?.email || 'Yönetici'}
+                    {user?.email || user?.storeName || 'Yönetici'}
                   </p>
                 </div>
               </button>
@@ -184,11 +193,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <div className="p-2">
                       <div className="px-3 py-2 border-b" style={{ borderColor: 'var(--border-color)' }}>
                         <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          {user?.name || 'Kullanıcı'}
+                          {user?.name 
+                            ? `${user.name}${user.surname ? ` ${user.surname}` : ''}`.trim()
+                            : 'Kullanıcı'}
                         </p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                           {user?.email || 'email@example.com'}
                         </p>
+                        {user?.storeName && (
+                          <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
+                            {user.storeName}
+                          </p>
+                        )}
+                        {user?.phone && (
+                          <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                            {user.phone}
+                          </p>
+                        )}
                       </div>
                       <div className="py-1">
                         <a

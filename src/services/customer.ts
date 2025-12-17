@@ -1,5 +1,5 @@
-import { apiRequest } from './auth';
-import { CustomerDTO, APIResponse } from '@/types/models';
+import { apiRequest } from './api';
+import { CustomerDTO } from '@/types/models';
 
 export interface PaginationRequest {
   page: number;
@@ -22,7 +22,7 @@ export const customerApi = {
   async getCustomerList(request: PaginationRequest): Promise<{ success: boolean; data?: PaginationResponse<CustomerDTO>; message?: string }> {
     const response = await apiRequest<{ items: CustomerDTO[]; total: number; page: number; limit: number; totalPages: number }>('/api/customer/list', {
       method: 'POST',
-      body: JSON.stringify(request),
+      data: request,
     });
 
     if (response.success && response.data) {
@@ -67,24 +67,24 @@ export const customerApi = {
   async saveCustomer(customer: Partial<CustomerDTO>): Promise<{ success: boolean; data?: CustomerDTO; message?: string; title?: string; type?: string }> {
     const response = await apiRequest<CustomerDTO>('/api/customer', {
       method: 'POST',
-      body: JSON.stringify(customer),
+      data: customer,
     });
 
     if (response.success && response.data) {
       return {
         success: true,
         data: new CustomerDTO(response.data),
-        message: response.message,
-        title: response.title,
-        type: response.type,
+        message: response.message || undefined,
+        title: response.title || undefined,
+        type: response.type || undefined,
       };
     }
 
     return {
       success: false,
       message: response.message || 'Müşteri kaydedilemedi',
-      title: response.title,
-      type: response.type,
+      title: response.title || undefined,
+      type: response.type || undefined,
     };
   },
 
@@ -96,9 +96,9 @@ export const customerApi = {
 
     return {
       success: response.success,
-      message: response.message,
-      title: response.title,
-      type: response.type,
+      message: response.message || undefined,
+      title: response.title || undefined,
+      type: response.type || undefined,
     };
   },
 };

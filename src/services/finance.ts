@@ -1,4 +1,4 @@
-import { apiRequest } from './auth';
+import { apiRequest } from './api';
 import { FinanceTransactionDTO } from '@/types/models';
 import { PaginationRequest, PaginationResponse } from './customer';
 
@@ -7,7 +7,7 @@ export const financeApi = {
   async getFinanceTransactionList(request: PaginationRequest): Promise<{ success: boolean; data?: PaginationResponse<FinanceTransactionDTO>; message?: string }> {
     const response = await apiRequest<{ items: FinanceTransactionDTO[]; total: number; page: number; limit: number; totalPages: number }>('/api/financeTransaction/list', {
       method: 'POST',
-      body: JSON.stringify(request),
+      data: request,
     });
 
     if (response.success && response.data) {
@@ -33,7 +33,7 @@ export const financeApi = {
   async saveFinanceTransaction(transaction: Partial<FinanceTransactionDTO>): Promise<{ success: boolean; data?: FinanceTransactionDTO; message?: string }> {
     const response = await apiRequest<FinanceTransactionDTO>('/api/financeTransaction', {
       method: 'POST',
-      body: JSON.stringify(transaction),
+      data: transaction,
     });
 
     if (response.success && response.data) {
@@ -57,7 +57,7 @@ export const financeApi = {
 
     return {
       success: response.success,
-      message: response.message,
+      message: response.message || undefined,
     };
   },
 };

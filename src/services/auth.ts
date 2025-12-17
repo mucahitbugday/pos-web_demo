@@ -27,9 +27,9 @@ export interface AuthResponse {
       name?: string;
     };
   };
-  message?: string;
-  title?: string;
-  type?: 'success' | 'error' | 'warning' | 'info';
+  message?: string | null;
+  title?: string | null;
+  type?: 'success' | 'error' | 'warning' | 'info' | null;
 }
 
 export interface RefreshTokenRequest {
@@ -81,66 +81,10 @@ export const tokenService = {
   },
 };
 
-// API çağrısı helper - Axios kullanıyor
+// API çağrısı helper - Ortak apiRequest kullanır
 import api from './http';
 import { APIResponse as BackendAPIResponse } from '@/types/models';
-
-async function apiCall<T>(
-  endpoint: string,
-  options: { method?: string; body?: any; headers?: Record<string, string> } = {}
-): Promise<{ success: boolean; data?: T; message?: string; title?: string; type?: string }> {
-  try {
-    const config: any = {
-      method: options.method || 'GET',
-      url: endpoint,
-    };
-
-    if (options.body) {
-      config.data = options.body;
-    }
-
-    if (options.headers) {
-      config.headers = options.headers;
-    }
-
-    const response = await api.request<BackendAPIResponse>(config);
-    const apiResponse = response.data;
-
-    // Mesaj kontrolü: önce data içinde, sonra direkt message
-    const message = apiResponse.data?.message || apiResponse.message;
-    const title = apiResponse.data?.title || apiResponse.title;
-    const type = apiResponse.data?.type || apiResponse.type;
-
-    if (!apiResponse.status) {
-      return {
-        success: false,
-        message: message || 'Bir hata oluştu',
-        title: title || undefined,
-        type: type || undefined,
-      };
-    }
-
-    return {
-      success: true,
-      data: apiResponse.data as T,
-      message: message || undefined,
-      title: title || undefined,
-      type: type || undefined,
-    };
-  } catch (error: any) {
-    console.error('API Error:', error);
-    
-    // Axios error response'dan mesaj al
-    const errorMessage = error.response?.data?.message || error.message || 'Bağlantı hatası oluştu';
-    
-    return {
-      success: false,
-      message: errorMessage,
-      title: error.response?.data?.title || undefined,
-      type: error.response?.data?.type || undefined,
-    };
-  }
-}
+import { apiRequest, ApiResponse } from './api';
 
 // Auth API servisleri
 export const authApi = {
@@ -155,13 +99,11 @@ export const authApi = {
 
     try {
       // Axios ile direkt çağrı (interceptor token eklemesin)
-      const axiosResponse = await api.post('/api/auth/login', loginDTO, {
+      const axiosResponse = await api.post<BackendAPIResponse>('/api/auth/login', loginDTO, {
         headers: {
           'X-Skip-Retry': 'true',
         }
       });
-
-      console.log("🔐 LOGIN RESPONSE:", axiosResponse.data);
 
       const apiResponse = axiosResponse.data;
       
@@ -171,18 +113,8 @@ export const authApi = {
         const refreshToken = apiResponse.data.refreshToken;
         const user = apiResponse.data.user || apiResponse.data;
 
-        console.log("🔐 TOKEN DATA:", { 
-          hasToken: !!token, 
-          hasRefreshToken: !!refreshToken,
-          hasUser: !!user 
-        });
-
         if (token) {
           tokenService.setTokens(token, refreshToken || token, user);
-          console.log("✅ TOKEN SAVED:", { 
-            tokenLength: token.length,
-            tokenExists: !!tokenService.getToken()
-          });
         }
 
         return {
@@ -192,34 +124,25 @@ export const authApi = {
             refreshToken: refreshToken || token,
             user: user,
           },
+          message: apiResponse.message || undefined,
+          title: apiResponse.title || undefined,
+          type: apiResponse.type || undefined,
         };
       }
 
-      // Mesaj kontrolü: önce data içinde, sonra direkt message
-      const message = apiResponse.data?.message || apiResponse.message;
-      const title = apiResponse.data?.title || apiResponse.title;
-      const type = apiResponse.data?.type || apiResponse.type;
-
       return {
         success: false,
-        message: message || 'Giriş başarısız',
-        title: title,
-        type: type,
+        message: apiResponse.message || 'Giriş başarısız',
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
       };
     } catch (error: any) {
-      console.error("❌ LOGIN ERROR:", error.response?.data || error.message);
-      
-      // Error response'dan mesaj al (data içinde veya direkt)
-      const errorResponse = error.response?.data;
-      const errorMessage = errorResponse?.data?.message || errorResponse?.message || error.message || 'Giriş başarısız';
-      const errorTitle = errorResponse?.data?.title || errorResponse?.title;
-      const errorType = errorResponse?.data?.type || errorResponse?.type;
-
+      const errorResponse = error.response?.data as BackendAPIResponse;
       return {
         success: false,
-        message: errorMessage,
-        title: errorTitle,
-        type: errorType,
+        message: errorResponse?.message || error.message || 'Giriş başarısız',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
       };
     }
   },
@@ -237,13 +160,13 @@ export const authApi = {
       ClientType: 'admin',
     });
 
-    const response = await apiCall<{
+    const response = await apiRequest<{
       token: string;
       refreshToken: string;
       user: any;
     }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify(registerDTO),
+      data: registerDTO,
     });
 
     if (response.success && response.data) {
@@ -254,7 +177,13 @@ export const authApi = {
       );
     }
 
-    return response as AuthResponse;
+    return {
+      success: response.success,
+      data: response.data,
+      message: response.message || undefined,
+      title: response.title || undefined,
+      type: response.type || undefined,
+    };
   },
 
   // Refresh Token
@@ -287,9 +216,6 @@ export const authApi = {
           tokenService.setTokens(newToken, newRefreshToken, user);
         }
 
-        // Mesaj kontrolü: önce data içinde, sonra direkt message
-        const message = apiResponse.data?.message || apiResponse.message;
-
         return {
           success: true,
           data: {
@@ -297,42 +223,43 @@ export const authApi = {
             refreshToken: newRefreshToken,
             user: user,
           },
-          message: message,
+          message: apiResponse.message || undefined,
+          title: apiResponse.title || undefined,
+          type: apiResponse.type || undefined,
         };
       }
 
-      // Mesaj kontrolü: önce data içinde, sonra direkt message
-      const message = apiResponse.data?.message || apiResponse.message;
-
       return {
         success: false,
-        message: message || 'Token yenilenemedi',
+        message: apiResponse.message || 'Token yenilenemedi',
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
       };
     } catch (error: any) {
+      const errorResponse = error.response?.data as BackendAPIResponse;
       return {
         success: false,
-        message: error.response?.data?.message || 'Token yenilenemedi',
+        message: errorResponse?.message || 'Token yenilenemedi',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
       };
     }
   },
 
   // Logout
-  async logout(): Promise<{ success: boolean; message?: string }> {
-    const response = await apiCall('/api/auth/logout', {
+  async logout(): Promise<{ success: boolean; message?: string; title?: string; type?: string }> {
+    const response = await apiRequest('/api/auth/logout', {
       method: 'POST',
     });
 
     tokenService.clearTokens();
 
-    return response;
+    return {
+      success: response.success,
+      message: response.message || undefined,
+      title: response.title || undefined,
+      type: response.type || undefined,
+    };
   },
 };
-
-// Genel API çağrısı (diğer endpoint'ler için)
-export async function apiRequest<T>(
-  endpoint: string,
-  options: { method?: string; body?: any; headers?: Record<string, string> } = {}
-): Promise<{ success: boolean; data?: T; message?: string }> {
-  return apiCall<T>(endpoint, options);
-}
 

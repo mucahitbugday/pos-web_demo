@@ -1,4 +1,4 @@
-import { apiRequest } from './auth';
+import { apiRequest } from './api';
 import { ProductDTO } from '@/types/models';
 import { PaginationRequest, PaginationResponse } from './customer';
 
@@ -7,7 +7,7 @@ export const productApi = {
   async getProductList(request: PaginationRequest): Promise<{ success: boolean; data?: PaginationResponse<ProductDTO>; message?: string }> {
     const response = await apiRequest<{ items: ProductDTO[]; total: number; page: number; limit: number; totalPages: number }>('/api/product/list', {
       method: 'POST',
-      body: JSON.stringify(request),
+      data: request,
     });
 
     if (response.success && response.data) {
@@ -52,24 +52,24 @@ export const productApi = {
   async saveProduct(product: Partial<ProductDTO>): Promise<{ success: boolean; data?: ProductDTO; message?: string; title?: string; type?: string }> {
     const response = await apiRequest<ProductDTO>('/api/product', {
       method: 'POST',
-      body: JSON.stringify(product),
+      data: product,
     });
 
     if (response.success) {
       return {
         success: true,
         data: response.data ? new ProductDTO(response.data) : undefined,
-        message: response.message,
-        title: response.title,
-        type: response.type,
+        message: response.message || undefined,
+        title: response.title || undefined,
+        type: response.type || undefined,
       };
     }
 
     return {
       success: false,
       message: response.message || 'Ürün kaydedilemedi',
-      title: response.title,
-      type: response.type,
+      title: response.title || undefined,
+      type: response.type || undefined,
     };
   },
 
@@ -81,9 +81,9 @@ export const productApi = {
 
     return {
       success: response.success,
-      message: response.message,
-      title: response.title,
-      type: response.type,
+      message: response.message || undefined,
+      title: response.title || undefined,
+      type: response.type || undefined,
     };
   },
 };

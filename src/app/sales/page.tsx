@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { salesApi, Sale } from '@/services/api';
+import { salesApi, Sale } from '@/services/sales';
 import { Search, Download, Eye, Calendar, User, CreditCard } from 'lucide-react';
 
 export default function SalesPage() {
