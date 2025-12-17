@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -23,13 +23,10 @@ export default function ProductsPage() {
   const [stockFilter, setStockFilter] = useState<'all' | 'inStock' | 'lowStock' | 'outOfStock'>('all');
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    fetchProducts();
-  }, [currentPage, searchTerm, sortBy, sortOrder, categoryFilter, stockFilter]);
-
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
+      console.log('📡 [PRODUCTS PAGE] API çağrısı başlatıldı', { currentPage, searchTerm, sortBy, sortOrder });
       const response = await productApi.getProductList({
         page: currentPage,
         limit: itemsPerPage,
@@ -78,7 +75,11 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, sortBy, sortOrder, categoryFilter, stockFilter, itemsPerPage]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   // Kategorileri çıkar
   const categories = useMemo(() => {

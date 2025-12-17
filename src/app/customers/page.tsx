@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Layout from '@/components/Layout';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -24,13 +24,10 @@ export default function CustomersPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const itemsPerPage = 10;
 
-  useEffect(() => {
-    fetchCustomers();
-  }, [currentPage, searchTerm, sortBy, sortOrder, typeFilter, statusFilter]);
-
-  const fetchCustomers = async () => {
+  const fetchCustomers = useCallback(async () => {
     setLoading(true);
     try {
+      console.log('📡 [CUSTOMERS PAGE] API çağrısı başlatıldı', { currentPage, searchTerm, sortBy, sortOrder });
       const response = await customerApi.getCustomerList({
         page: currentPage,
         limit: itemsPerPage,
@@ -65,7 +62,11 @@ export default function CustomersPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, sortBy, sortOrder, typeFilter, statusFilter, itemsPerPage]);
+
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
 
   // Müşteri tiplerini çıkar
   const customerTypes = useMemo(() => {

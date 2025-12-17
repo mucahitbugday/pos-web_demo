@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // İlk yükleme
     loadUserFromCookie();
 
-    // Cookie değişikliklerini dinle
+    // Cookie değişikliklerini dinle - Daha uzun aralıklarla (gereksiz API çağrılarını önlemek için)
     const interval = setInterval(() => {
       const cookieUser = tokenService.getUser();
       if (cookieUser) {
@@ -53,7 +53,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           return prevUser;
         });
       }
-    }, 3000); // 3 saniyede bir kontrol et
+    }, 10000); // 10 saniyede bir kontrol et (3 saniyeden daha uzun)
     
     // Focus event - Sayfa focus olduğunda cookie'yi kontrol et
     const handleFocus = () => {

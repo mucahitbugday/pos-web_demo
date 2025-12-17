@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { tokenService, authApi, LoginRequest } from '@/services/auth';
 import { userApi } from '@/services/user';
@@ -26,9 +26,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Kullanıcı bilgilerini API'den çek
+  // Kullanıcı bilgilerini API'den çek - useRef ile çift çağrıyı önle
+  const fetchingRef = React.useRef(false);
   const fetchUserInfo = useCallback(async () => {
+    // Eğer zaten bir istek devam ediyorsa, yeni istek atma
+    if (fetchingRef.current) {
+      console.log('⚠️ [AUTH CONTEXT] fetchUserInfo zaten çalışıyor, yeni istek atılmadı');
+      return;
+    }
+
+    fetchingRef.current = true;
     try {
+      console.log('📡 [AUTH CONTEXT] fetchUserInfo API çağrısı başlatıldı');
       const response = await userApi.getUserInfo();
       if (response.status && response.data) {
         // UserDTO'yu User interface'ine dönüştür
@@ -46,11 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error('Kullanıcı bilgileri alınamadı:', error);
+    } finally {
+      fetchingRef.current = false;
     }
   }, []);
 
   useEffect(() => {
-    // Sayfa yüklendiğinde token kontrolü
+    // Sayfa yüklendiğinde token kontrolü - sadece bir kez çalışsın
+    let isMounted = true;
     const initAuth = async () => {
       const storedUser = tokenService.getUser();
       const token = tokenService.getToken();
@@ -60,8 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const userData: UserDTO = {
           ...storedUser
         };
-        setUser(userData as UserDTO);
-        // API'den güncel kullanıcı bilgilerini çek
+        if (isMounted) {
+          setUser(userData as UserDTO);
+        }
+        // API'den güncel kullanıcı bilgilerini çek (sadece bir kez)
         await fetchUserInfo();
       } else {
         // Token yoksa veya geçersizse refresh dene
@@ -74,8 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const userData: UserDTO = {
                 ...user,
               };
-              setUser(userData as UserDTO);
-              // API'den güncel kullanıcı bilgilerini çek
+              if (isMounted) {
+                setUser(userData as UserDTO);
+              }
+              // API'den güncel kullanıcı bilgilerini çek (sadece bir kez)
               await fetchUserInfo();
             } else {
               console.log('🚨 [AUTH CONTEXT] clearTokens çağrılıyor - Refresh token response başarısız');
@@ -87,11 +103,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       }
-      setIsLoading(false);
+      if (isMounted) {
+        setIsLoading(false);
+      }
     };
 
     initAuth();
-  }, [fetchUserInfo]);
+
+    return () => {
+      isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Sadece mount'ta bir kez çalışsın
 
   // Protected routes kontrolü
   useEffect(() => {

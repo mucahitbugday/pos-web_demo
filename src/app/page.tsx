@@ -12,13 +12,31 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchSummary = async () => {
       try {
+        console.log('📡 [DASHBOARD] API çağrısı başlatıldı - getSalesSummary');
         const response = await salesApi.getSalesSummary();
-        if (response.success && response.data) {
-          setSummary(response.data);
-        } else {
-          // Fallback: Default değerler
+        if (isMounted) {
+          if (response.success && response.data) {
+            setSummary(response.data);
+          } else {
+            // Fallback: Default değerler
+            setSummary({
+              totalSales: 0,
+              totalRevenue: 0,
+              totalOrders: 0,
+              averageOrderValue: 0,
+              todaySales: 0,
+              todayRevenue: 0,
+              weeklyGrowth: 0,
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Veri yüklenirken hata oluştu:', error);
+        // Hata durumunda default değerler
+        if (isMounted) {
           setSummary({
             totalSales: 0,
             totalRevenue: 0,
@@ -29,24 +47,18 @@ export default function Dashboard() {
             weeklyGrowth: 0,
           });
         }
-      } catch (error) {
-        console.error('Veri yüklenirken hata oluştu:', error);
-        // Hata durumunda default değerler
-        setSummary({
-          totalSales: 0,
-          totalRevenue: 0,
-          totalOrders: 0,
-          averageOrderValue: 0,
-          todaySales: 0,
-          todayRevenue: 0,
-          weeklyGrowth: 0,
-        });
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchSummary();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   if (loading) {

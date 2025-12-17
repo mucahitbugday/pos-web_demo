@@ -14,23 +14,35 @@ export default function SalesPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
+    let isMounted = true;
     const fetchSales = async () => {
       try {
+        console.log('📡 [SALES PAGE] API çağrısı başlatıldı');
         const response = await salesApi.getAllSales();
-        if (response.success && response.data) {
-          setSales(response.data);
-        } else {
-          setSales([]);
+        if (isMounted) {
+          if (response.success && response.data) {
+            setSales(response.data);
+          } else {
+            setSales([]);
+          }
         }
       } catch (error) {
         console.error('Satışlar yüklenirken hata oluştu:', error);
-        setSales([]);
+        if (isMounted) {
+          setSales([]);
+        }
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchSales();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const filteredSales = useMemo(() => {
