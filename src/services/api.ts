@@ -97,7 +97,11 @@ api.interceptors.response.use(
           const newRefreshToken = responseData?.refreshToken;
 
           if (newToken) {
-            tokenService.setTokens(newToken, newRefreshToken || refreshToken, responseData?.user);
+            // User bilgisi gelmezse mevcut user bilgisini koru
+            const existingUser = tokenService.getUser();
+            const userToSave = responseData?.user || existingUser;
+            
+            tokenService.setTokens(newToken, newRefreshToken || refreshToken, userToSave);
 
             // Orijinal isteği yeni token ile tekrar dene
             if (originalRequest.headers) {

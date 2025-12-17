@@ -8,27 +8,74 @@ import { tokenService } from '@/services/auth';
 import { UserDTO } from '@/types/models';
 import swal from '@/utils/swal';
 
+// Cookie'den user bilgisini hemen yükle (SSR için)
+const getInitialUser = (): UserDTO | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    return tokenService.getUser();
+  } catch (error) {
+    return null;
+  }
+};
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { logout: logoutAuth } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [user, setUser] = useState<UserDTO | null>(null);
+  // Sayfa yenilendiğinde cookie'den hemen yükle
+  const [user, setUser] = useState<UserDTO | null>(getInitialUser);
 
-  // Cookie'den kullanıcı bilgilerini al
+  // Cookie'den kullanıcı bilgilerini al ve koru
   useEffect(() => {
     const loadUserFromCookie = () => {
+      try {
+        const cookieUser = tokenService.getUser();
+        if (cookieUser) {
+          setUser(cookieUser);
+        }
+      } catch (error) {
+        console.error('User bilgisi yüklenirken hata:', error);
+      }
+    };
+
+    // İlk yükleme (sayfa yenilendiğinde de çalışır)
+    loadUserFromCookie();
+
+    // Cookie değişikliklerini dinle
+    const interval = setInterval(() => {
+      const cookieUser = tokenService.getUser();
+      if (cookieUser) {
+        // Cookie'de user bilgisi varsa state'i güncelle
+        setUser(prevUser => {
+          // Eğer state'te user yoksa veya farklıysa güncelle
+          if (!prevUser || (cookieUser.UserID && prevUser.UserID !== cookieUser.UserID)) {
+            return cookieUser;
+          }
+          return prevUser;
+        });
+      }
+    }, 3000); // 3 saniyede bir kontrol et
+    
+    // Focus event - Sayfa focus olduğunda cookie'yi kontrol et
+    const handleFocus = () => {
+      loadUserFromCookie();
+    };
+    window.addEventListener('focus', handleFocus);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, []); // Sadece mount olduğunda çalış
+
+  // User bilgisi kaybolduğunda tekrar yükle
+  useEffect(() => {
+    if (!user) {
       const cookieUser = tokenService.getUser();
       if (cookieUser) {
         setUser(cookieUser);
       }
-    };
-
-    loadUserFromCookie();
-    
-    // Cookie değişikliklerini dinle (her 1 saniyede bir kontrol et)
-    const interval = setInterval(loadUserFromCookie, 1000);
-    
-    return () => clearInterval(interval);
-  }, []);
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     const result = await swal.confirm(

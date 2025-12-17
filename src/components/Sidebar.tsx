@@ -410,7 +410,7 @@ export default function Sidebar() {
   const [loading, setLoading] = useState(true);
   const [openSubmenus, setOpenSubmenus] = useState<Record<string, boolean>>({});
 
-  // Fetch menu list from API - Sadece API'den gelen menü listesi kullanılıyor
+  // Fetch menu list from API - Sadece bir kez yükle (component mount olduğunda)
   useEffect(() => {
     const fetchMenuList = async () => {
       try {
@@ -444,7 +444,8 @@ export default function Sidebar() {
     };
 
     fetchMenuList();
-  }, [pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Sadece component mount olduğunda bir kez yükle
 
   // Pathname değiştiğinde aktif submenu'leri açık tut
   useEffect(() => {

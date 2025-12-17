@@ -73,9 +73,17 @@ export const tokenService = {
     Cookies.set(TOKEN_KEY, token, cookieOptions);
     Cookies.set(REFRESH_TOKEN_KEY, refreshToken, cookieOptions);
     // Kullanıcı bilgilerini UserDTO modeli ile cookie'ye kaydet
+    // User bilgisi varsa güncelle, yoksa mevcut bilgiyi koru
     if (user) {
       const userDTO = new UserDTO(user);
       Cookies.set(USER_KEY, JSON.stringify(userDTO), cookieOptions);
+    } else {
+      // User bilgisi yoksa mevcut user bilgisini koru (sadece token'ları güncelle)
+      const existingUser = this.getUser();
+      if (existingUser) {
+        // Mevcut user bilgisini koru, sadece token'ları güncelle
+        Cookies.set(USER_KEY, JSON.stringify(existingUser), cookieOptions);
+      }
     }
   },
 
@@ -186,9 +194,12 @@ export const authApi = {
       if (apiResponse.status && apiResponse.data) {
         const newToken = apiResponse.data.token;
         const newRefreshToken = apiResponse.data.refreshToken || refreshToken;
-        const user = apiResponse.data.user
+        // User bilgisi gelmezse mevcut user bilgisini koru
+        const existingUser = tokenService.getUser();
+        const user = apiResponse.data.user || existingUser;
 
-        if (newToken && user) {
+        if (newToken) {
+          // User bilgisi varsa güncelle, yoksa mevcut bilgiyi koru
           tokenService.setTokens(newToken, newRefreshToken, user);
         }
 

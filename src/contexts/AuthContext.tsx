@@ -3,12 +3,15 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { tokenService, authApi, LoginRequest } from '@/services/auth';
-import { userApi, UserInfo } from '@/services/user';
+import { userApi } from '@/services/user';
+import { UserDTO } from '@/types/models';
 
-interface User extends UserInfo {
-  id: string;
+interface User {
+  id: string | number;
   email: string;
   name?: string;
+  surname?: string;
+  [key: string]: any;
 }
 
 interface AuthContextType {
@@ -34,7 +37,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await userApi.getUserInfo();
       if (response.success && response.data) {
-        setUser(response.data as User);
+        // UserDTO'yu User interface'ine dönüştür
+        const userData: User = {
+          id: response.data.UserID || response.data.id || 0,
+          email: response.data.Email || response.data.email || '',
+          name: response.data.Name || response.data.name,
+          surname: response.data.Surname || response.data.surname,
+          ...response.data,
+        };
+        setUser(userData);
         // Cookie'ye kaydet
         tokenService.setTokens(
           tokenService.getToken() || '',

@@ -1,21 +1,9 @@
 import api from './api';
-import { APIResponse } from '@/types/models';
-
-export interface UserInfo {
-  id: string | number;
-  email: string;
-  name?: string;
-  surname?: string;
-  phone?: string;
-  storeName?: string;
-  avatar?: string;
-  role?: string;
-  [key: string]: any;
-}
+import { APIResponse, UserDTO } from '@/types/models';
 
 export const userApi = {
   // Kullanıcı bilgilerini getir (Dashboard endpoint'inden)
-  async getUserInfo(): Promise<{ success: boolean; data?: UserInfo; message?: string }> {
+  async getUserInfo(): Promise<{ success: boolean; data?: UserDTO; message?: string }> {
     try {
       const response = await api.get<APIResponse<any>>('/api/user/dashboard');
       const apiResponse = response.data;
@@ -26,17 +14,7 @@ export const userApi = {
         
         return {
           success: true,
-          data: {
-            id: userData.id || userData.userId || userData.SessionUserID || '',
-            email: userData.email || '',
-            name: userData.name || userData.Name || '',
-            surname: userData.surname || userData.Surname || '',
-            phone: userData.phone || userData.Phone || '',
-            storeName: userData.storeName || userData.StoreName || '',
-            avatar: userData.avatar || userData.Avatar || '',
-            role: userData.role || userData.Role || '',
-            ...userData,
-          },
+          data: new UserDTO(userData),
         };
       }
 
@@ -48,6 +26,39 @@ export const userApi = {
       return {
         success: false,
         message: error.response?.data?.message || 'Kullanıcı bilgileri alınamadı',
+      };
+    }
+  },
+
+  // Kullanıcı profilini güncelle
+  async updateProfile(user: Partial<UserDTO>): Promise<{ success: boolean; data?: UserDTO; message?: string; title?: string; type?: string }> {
+    try {
+      const response = await api.post<APIResponse<UserDTO>>('/api/user/profile', user);
+      const apiResponse = response.data;
+
+      if (apiResponse.status) {
+        return {
+          success: true,
+          data: apiResponse.data ? new UserDTO(apiResponse.data) : undefined,
+          message: apiResponse.message || undefined,
+          title: apiResponse.title || undefined,
+          type: apiResponse.type || undefined,
+        };
+      }
+
+      return {
+        success: false,
+        message: apiResponse.message || 'Profil güncellenemedi',
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
+      };
+    } catch (error: any) {
+      const errorResponse = error.response?.data as APIResponse;
+      return {
+        success: false,
+        message: errorResponse?.message || 'Profil güncellenemedi',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
       };
     }
   },
