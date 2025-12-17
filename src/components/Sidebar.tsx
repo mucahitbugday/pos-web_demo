@@ -21,6 +21,7 @@ import {
   Cog
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SubMenuItem {
   name: string;
@@ -290,6 +291,29 @@ function MenuItemComponent({
   );
 }
 
+function UserInfo() {
+  const { user } = useAuth();
+  
+  return (
+    <div className="flex items-center gap-3 mb-3">
+      <div 
+        className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+        style={{ backgroundColor: 'var(--primary)' }}
+      >
+        <UserCircle className="w-5 h-5" style={{ color: 'var(--on-primary)' }} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+          {user?.name || 'Kullanıcı'}
+        </p>
+        <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+          {user?.email || 'email@example.com'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Sidebar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -343,11 +367,11 @@ export default function Sidebar() {
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
         className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-lg shadow-lg backdrop-blur-sm"
         style={{ 
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border-color)',
+          backgroundColor: 'var(--sidebar-bg)',
+          borderColor: 'var(--sidebar-border)',
           borderWidth: '1px',
           borderStyle: 'solid',
-          color: 'var(--on-surface)'
+          color: 'var(--text-primary)'
         }}
         aria-label="Toggle menu"
       >
@@ -382,7 +406,7 @@ export default function Sidebar() {
             className="flex items-center h-20 px-4 lg:px-6 border-b"
             style={{ 
               borderColor: 'var(--sidebar-border)',
-              backgroundColor: 'var(--surface)',
+              backgroundColor: 'var(--sidebar-bg)',
             }}
           >
             <div className="flex items-center gap-3 w-full">
@@ -406,7 +430,7 @@ export default function Sidebar() {
                 className="lg:hidden p-1.5 rounded-md transition-colors"
                 style={{ color: 'var(--text-muted)' }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--surface-elevated)';
+                  e.currentTarget.style.backgroundColor = 'var(--sidebar-hover)';
                   e.currentTarget.style.color = 'var(--text-primary)';
                 }}
                 onMouseLeave={(e) => {
@@ -438,25 +462,10 @@ export default function Sidebar() {
             className="p-4 border-t"
             style={{ 
               borderColor: 'var(--sidebar-border)',
-              backgroundColor: 'var(--surface)',
+              backgroundColor: 'var(--sidebar-bg)',
             }}
           >
-            <div className="flex items-center gap-3 mb-3">
-              <div 
-                className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: 'var(--primary)' }}
-              >
-                <UserCircle className="w-5 h-5" style={{ color: 'var(--on-primary)' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                  Admin Kullanıcı
-                </p>
-                <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-                  admin@lorapos.com
-                </p>
-              </div>
-            </div>
+            <UserInfo />
             <p className="text-xs text-center pt-2 border-t" style={{ 
               color: 'var(--text-muted)',
               borderColor: 'var(--border-color)'

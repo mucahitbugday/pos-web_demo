@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
 import { Store, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import swal from '@/utils/swal';
 
 export default function LoginPage() {
-  const router = useRouter();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -44,14 +45,21 @@ export default function LoginPage() {
     setIsLoading(true);
     setErrors({});
 
-    // Simüle edilmiş API çağrısı
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Başarılı giriş - dashboard'a yönlendir
-      router.push('/');
+      const result = await login({
+        email: formData.email,
+        password: formData.password,
+        rememberMe: formData.rememberMe,
+      });
+
+      if (!result.success) {
+        await swal.error('Giriş Başarısız', result.message || 'E-posta veya şifre hatalı');
+      } else {
+        swal.toast('Giriş başarılı', 'success');
+      }
+      // Başarılı giriş durumunda AuthContext otomatik yönlendirir
     } catch (error) {
-      setErrors({ general: 'Giriş başarısız. Lütfen bilgilerinizi kontrol ediniz.' });
+      await swal.error('Hata', 'Bir hata oluştu. Lütfen tekrar deneyiniz.');
     } finally {
       setIsLoading(false);
     }
@@ -120,18 +128,6 @@ export default function LoginPage() {
 
           {/* Form Section */}
           <form onSubmit={handleSubmit} className="px-8 pt-6 pb-8">
-            {/* General Error */}
-            {errors.general && (
-              <div 
-                className="mb-4 p-3 rounded-lg text-sm"
-                style={{
-                  backgroundColor: 'var(--danger-light)',
-                  color: 'var(--danger)',
-                }}
-              >
-                {errors.general}
-              </div>
-            )}
 
             {/* Email Field */}
             <div className="mb-5">

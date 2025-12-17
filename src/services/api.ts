@@ -1,8 +1,12 @@
 // API servisleri için base types
+import { APIResponse as BackendAPIResponse } from '@/types/models';
+
 export interface ApiResponse<T> {
   success: boolean;
-  data: T;
+  data?: T;
   message?: string;
+  title?: string;
+  type?: 'success' | 'error' | 'warning' | 'info';
 }
 
 // Satış verileri için types
@@ -213,60 +217,184 @@ const mockSales: Sale[] = [
   },
 ];
 
-// API Servisleri
-export const salesApi = {
-  // Tüm satışları getir
-  async getAllSales(): Promise<ApiResponse<Sale[]>> {
-    // Simüle edilmiş API çağrısı
-    await new Promise(resolve => setTimeout(resolve, 500));
+// API çağrısı helper - Axios kullanıyor (interceptor'lar otomatik token ekler)
+import api from './http';
+import { APIResponse as BackendAPIResponseType } from '@/types/models';
+
+async function apiCall<T>(
+  endpoint: string,
+  options: { method?: string; body?: any; headers?: Record<string, string> } = {}
+): Promise<ApiResponse<T>> {
+  try {
+    const config: any = {
+      method: options.method || 'GET',
+      url: endpoint,
+    };
+
+    if (options.body) {
+      config.data = options.body;
+    }
+
+    if (options.headers) {
+      config.headers = { ...config.headers, ...options.headers };
+    }
+
+    const response = await api.request<BackendAPIResponseType>(config);
+    const apiResponse = response.data;
+
+    // Mesaj kontrolü: önce data içinde, sonra direkt message
+    const message = apiResponse.data?.message || apiResponse.message;
+    const title = apiResponse.data?.title || apiResponse.title;
+    const type = apiResponse.data?.type || apiResponse.type;
+
+    return {
+      success: apiResponse.status,
+      data: apiResponse.data as T,
+      message: message || undefined,
+      title: title || undefined,
+      type: type || undefined,
+    };
+  } catch (error: any) {
+    console.error('API Error:', error);
+    
+    // Axios error response'dan mesaj al (data içinde veya direkt)
+    const errorData = error.response?.data as BackendAPIResponseType;
+    const errorMessage = errorData?.data?.message || errorData?.message || error.message || 'Bağlantı hatası oluştu';
+    const errorTitle = errorData?.data?.title || errorData?.title;
+    const errorType = errorData?.data?.type || errorData?.type;
     
     return {
-      success: true,
-      data: mockSales,
+      success: false,
+      message: errorMessage,
+      title: errorTitle || undefined,
+      type: errorType || undefined,
     };
+  }
+}
+
+// API Servisleri
+export const salesApi = {
+  // Tüm satışları getir (Transaction list endpoint)
+  async getAllSales(page: number = 1, limit: number = 100): Promise<ApiResponse<Sale[]>> {
+    try {
+      const response = await apiCall<{ items: Sale[]; total: number }>('/api/transaction/list', {
+        method: 'POST',
+        body: JSON.stringify({
+          page,
+          limit,
+        }),
+      });
+
+      if (response.success && response.data) {
+        return {
+          success: true,
+          data: response.data.items || [],
+        };
+      }
+
+      // Fallback: Mock data (development için)
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return {
+        success: true,
+        data: mockSales,
+      };
+    } catch (error) {
+      // Fallback: Mock data
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return {
+        success: true,
+        data: mockSales,
+      };
+    }
   },
 
   // Belirli bir satışı getir
   async getSaleById(id: string): Promise<ApiResponse<Sale | null>> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const sale = mockSales.find(s => s.id === id);
-    
-    return {
-      success: true,
-      data: sale || null,
-      message: sale ? undefined : 'Satış bulunamadı',
-    };
+    try {
+      const response = await apiCall<Sale>(`/api/transaction/${id}`, {
+        method: 'GET',
+      });
+
+      if (response.success && response.data) {
+        return response as ApiResponse<Sale | null>;
+      }
+
+      // Fallback: Mock data
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const sale = mockSales.find(s => s.id === id);
+      return {
+        success: true,
+        data: sale || null,
+        message: sale ? undefined : 'Satış bulunamadı',
+      };
+    } catch (error) {
+      // Fallback: Mock data
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const sale = mockSales.find(s => s.id === id);
+      return {
+        success: true,
+        data: sale || null,
+        message: sale ? undefined : 'Satış bulunamadı',
+      };
+    }
   },
 
-  // Satış özeti getir
+  // Satış özeti getir (Dashboard endpoint)
   async getSalesSummary(): Promise<ApiResponse<SalesSummary>> {
-    await new Promise(resolve => setTimeout(resolve, 400));
-    
-    const totalRevenue = mockSales.reduce((sum, sale) => sum + sale.totalAmount, 0);
-    const totalOrders = mockSales.length;
-    const averageOrderValue = totalRevenue / totalOrders;
-    
-    // Bugünkü satışlar (örnek)
-    const todaySales = mockSales.filter(sale => 
-      new Date(sale.date).toDateString() === new Date().toDateString()
-    ).length;
-    const todayRevenue = mockSales
-      .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString())
-      .reduce((sum, sale) => sum + sale.totalAmount, 0);
-    
-    return {
-      success: true,
-      data: {
-        totalSales: totalOrders,
-        totalRevenue,
-        totalOrders,
-        averageOrderValue,
-        todaySales,
-        todayRevenue,
-        weeklyGrowth: 5.25, // Örnek değer
-      },
-    };
+    try {
+      const response = await apiCall<SalesSummary>('/api/user/dashboard', {
+        method: 'GET',
+      });
+
+      if (response.success && response.data) {
+        return response;
+      }
+
+      // Fallback: Mock data
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const totalRevenue = mockSales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+      const totalOrders = mockSales.length;
+      const averageOrderValue = totalRevenue / totalOrders;
+      
+      const todaySales = mockSales.filter(sale => 
+        new Date(sale.date).toDateString() === new Date().toDateString()
+      ).length;
+      const todayRevenue = mockSales
+        .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString())
+        .reduce((sum, sale) => sum + sale.totalAmount, 0);
+      
+      return {
+        success: true,
+        data: {
+          totalSales: totalOrders,
+          totalRevenue,
+          totalOrders,
+          averageOrderValue,
+          todaySales,
+          todayRevenue,
+          weeklyGrowth: 5.25,
+        },
+      };
+    } catch (error) {
+      // Fallback: Mock data
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const totalRevenue = mockSales.reduce((sum, sale) => sum + sale.totalAmount, 0);
+      const totalOrders = mockSales.length;
+      const averageOrderValue = totalRevenue / totalOrders;
+      
+      return {
+        success: true,
+        data: {
+          totalSales: totalOrders,
+          totalRevenue,
+          totalOrders,
+          averageOrderValue,
+          todaySales: 0,
+          todayRevenue: 0,
+          weeklyGrowth: 5.25,
+        },
+      };
+    }
   },
 
   // Tarih aralığına göre satışları getir

@@ -115,6 +115,62 @@
   --gray-900: #ffffff;
 }
 
+/* Light Theme Override */
+[data-theme="light"] {
+  /* Base colors - Light theme */
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --surface-variant: #f1f5f9;
+  --foreground: #0f172a;
+  
+  /* Text Colors */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-tertiary: #94a3b8;
+  --on-surface: #0f172a;
+  --on-background: #0f172a;
+  
+  /* Sidebar - Light theme */
+  --sidebar-bg: #f8fafc;
+  --sidebar-border: rgba(0, 0, 0, 0.1);
+  --sidebar-active: #dbeafe;
+  --sidebar-active-text: #3b82f6;
+  --sidebar-hover: #f1f5f9;
+  --submenu-bg: rgba(248, 250, 252, 0.6);
+  --submenu-hover: rgba(241, 245, 249, 0.8);
+  --submenu-active-bg: #dbeafe;
+  --submenu-active-text: #3b82f6;
+  
+  /* Header */
+  --header-bg: rgba(248, 250, 252, 0.8);
+  --header-border: rgba(0, 0, 0, 0.1);
+  --logo-color: #0f172a;
+  
+  /* Cards */
+  --card-bg: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.1);
+  --card-content: #0f172a;
+  
+  /* Surface Colors */
+  --surface-background: #f8fafc;
+  --surface-border: rgba(0, 0, 0, 0.1);
+  --surface-elevated: #f1f5f9;
+  
+  /* Button Colors */
+  --button-secondary: #f1f5f9;
+  --button-secondary-text: #0f172a;
+  
+  /* Borders */
+  --border-color: rgba(0, 0, 0, 0.1);
+  
+  /* Shadows - Light mode */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -431,4 +487,74 @@ table {
     background: white;
     color: black;
   }
+}
+
+/* SweetAlert2 Dark Theme Override */
+.swal2-popup {
+  background: var(--card-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--card-border) !important;
+}
+
+.swal2-title {
+  color: var(--text-primary) !important;
+}
+
+.swal2-content {
+  color: var(--text-secondary) !important;
+}
+
+.swal2-confirm {
+  background-color: var(--primary) !important;
+  color: var(--on-primary) !important;
+  border: none !important;
+}
+
+.swal2-confirm:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+.swal2-cancel {
+  background-color: var(--surface-variant) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-color) !important;
+}
+
+.swal2-cancel:hover {
+  background-color: var(--surface-elevated) !important;
+}
+
+.swal2-toast {
+  background: var(--card-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--card-border) !important;
+}
+
+.swal2-toast .swal2-title {
+  color: var(--text-primary) !important;
+}
+
+.swal2-icon.swal2-success {
+  border-color: var(--success) !important;
+  color: var(--success) !important;
+}
+
+.swal2-icon.swal2-error {
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+}
+
+.swal2-icon.swal2-warning {
+  border-color: var(--warning) !important;
+  color: var(--warning) !important;
+}
+
+.swal2-icon.swal2-info {
+  border-color: var(--info) !important;
+  color: var(--info) !important;
+}
+
+.swal2-icon.swal2-question {
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
 }

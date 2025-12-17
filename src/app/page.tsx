@@ -15,11 +15,32 @@ export default function Dashboard() {
     const fetchSummary = async () => {
       try {
         const response = await salesApi.getSalesSummary();
-        if (response.success) {
+        if (response.success && response.data) {
           setSummary(response.data);
+        } else {
+          // Fallback: Default değerler
+          setSummary({
+            totalSales: 0,
+            totalRevenue: 0,
+            totalOrders: 0,
+            averageOrderValue: 0,
+            todaySales: 0,
+            todayRevenue: 0,
+            weeklyGrowth: 0,
+          });
         }
       } catch (error) {
         console.error('Veri yüklenirken hata oluştu:', error);
+        // Hata durumunda default değerler
+        setSummary({
+          totalSales: 0,
+          totalRevenue: 0,
+          totalOrders: 0,
+          averageOrderValue: 0,
+          todaySales: 0,
+          todayRevenue: 0,
+          weeklyGrowth: 0,
+        });
       } finally {
         setLoading(false);
       }
@@ -52,28 +73,28 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Toplam Gelir"
-            value={`₺${summary?.totalRevenue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) || '0'}`}
+            value={`₺${(summary?.totalRevenue ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`}
             change={summary?.weeklyGrowth}
             icon={DollarSign}
             iconColor="var(--success)"
           />
           <StatCard
             title="Toplam Satış"
-            value={summary?.totalSales || 0}
+            value={summary?.totalSales ?? 0}
             change={5.25}
             icon={ShoppingCart}
             iconColor="var(--primary)"
           />
           <StatCard
             title="Sipariş Sayısı"
-            value={summary?.totalOrders || 0}
+            value={summary?.totalOrders ?? 0}
             change={-2.25}
             icon={Package}
             iconColor="var(--secondary)"
           />
           <StatCard
             title="Ortalama Sipariş"
-            value={`₺${summary?.averageOrderValue.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) || '0'}`}
+            value={`₺${(summary?.averageOrderValue ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 })}`}
             change={6.65}
             icon={TrendingUp}
             iconColor="var(--warning)"

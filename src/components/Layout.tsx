@@ -3,20 +3,39 @@
 import Sidebar from './Sidebar';
 import { Bell, Search, User, HelpCircle, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import swal from '@/utils/swal';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
+  const { user, logout: logoutAuth } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+
+  const handleLogout = async () => {
+    const result = await swal.confirm(
+      'Çıkış Yap',
+      'Çıkış yapmak istediğinize emin misiniz?'
+    );
+
+    if (result.isConfirmed) {
+      try {
+        await logoutAuth();
+        swal.toast('Çıkış yapıldı', 'success');
+      } catch (error) {
+        console.error('Logout error:', error);
+        swal.toast('Çıkış yapıldı', 'success');
+      }
+    }
+  };
 
   return (
     <div className="flex h-screen" style={{ backgroundColor: 'var(--background)' }}>
       <Sidebar />
-      
+
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Header - More Corporate */}
-        <header 
+        <header
           className="border-b h-20 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-20"
           style={{
-            backgroundColor: 'rgba(30, 41, 59, 0.8)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             borderColor: 'var(--header-border)',
@@ -25,8 +44,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {/* Search Section */}
           <div className="flex-1 max-w-2xl hidden md:block">
             <div className="relative">
-              <Search 
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5" 
+              <Search
+                className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5"
                 style={{ color: 'var(--text-muted)' }}
               />
               <input
@@ -53,7 +72,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Mobile Search Button */}
-          <button 
+          <button
             className="md:hidden p-2 rounded-lg transition-colors"
             style={{ color: 'var(--text-secondary)' }}
             onMouseEnter={(e) => {
@@ -67,13 +86,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           >
             <Search className="w-5 h-5" />
           </button>
-          
+
           {/* Right Section */}
           <div className="flex items-center gap-2 lg:gap-4">
             {/* Help Button */}
-            <button 
+            <button
               className="hidden lg:flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200"
-              style={{ 
+              style={{
                 color: 'var(--text-secondary)',
               }}
               onMouseEnter={(e) => {
@@ -90,7 +109,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </button>
 
             {/* Notifications */}
-            <button 
+            <button
               className="relative p-2.5 rounded-lg transition-all duration-200"
               style={{ color: 'var(--text-secondary)' }}
               onMouseEnter={(e) => {
@@ -103,21 +122,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               }}
             >
               <Bell className="w-5 h-5" />
-              <span 
+              <span
                 className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full border-2"
-                style={{ 
+                style={{
                   backgroundColor: 'var(--negative-change)',
                   borderColor: 'var(--header-bg)',
                 }}
               />
             </button>
-            
+
             {/* User Menu */}
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200"
-                style={{ 
+                style={{
                   backgroundColor: showUserMenu ? 'var(--surface)' : 'transparent',
                   color: 'var(--text-primary)',
                 }}
@@ -132,7 +151,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   }
                 }}
               >
-                <div 
+                <div
                   className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
                   style={{ backgroundColor: 'var(--primary)' }}
                 >
@@ -140,10 +159,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="hidden lg:block text-left">
                   <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>
-                    Admin
+                    {user?.name || user?.email || 'Admin'}
                   </p>
                   <p className="text-xs leading-tight" style={{ color: 'var(--text-muted)' }}>
-                    Yönetici
+                    {user?.email || 'Yönetici'}
                   </p>
                 </div>
               </button>
@@ -151,11 +170,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               {/* Dropdown Menu */}
               {showUserMenu && (
                 <>
-                  <div 
+                  <div
                     className="fixed inset-0 z-10"
                     onClick={() => setShowUserMenu(false)}
                   />
-                  <div 
+                  <div
                     className="absolute right-0 mt-2 w-56 rounded-lg shadow-lg border z-20"
                     style={{
                       backgroundColor: 'var(--card-bg)',
@@ -165,10 +184,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <div className="p-2">
                       <div className="px-3 py-2 border-b" style={{ borderColor: 'var(--border-color)' }}>
                         <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          Admin Kullanıcı
+                          {user?.name || 'Kullanıcı'}
                         </p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                          admin@lorapos.com
+                          {user?.email || 'email@example.com'}
                         </p>
                       </div>
                       <div className="py-1">
@@ -206,6 +225,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         </a>
                         <div className="my-1 border-t" style={{ borderColor: 'var(--border-color)' }} />
                         <button
+                          onClick={handleLogout}
                           className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors text-left"
                           style={{ color: 'var(--negative-change)' }}
                           onMouseEnter={(e) => {
