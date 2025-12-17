@@ -101,6 +101,116 @@ const mockSales: Sale[] = [
       { id: '7', productName: 'Ürün G', quantity: 4, unitPrice: 800, totalPrice: 3200 },
     ],
   },
+  {
+    id: '6',
+    date: '2024-01-14T10:20:00',
+    customerName: 'Zeynep Arslan',
+    totalAmount: 675.25,
+    paymentMethod: 'cash',
+    status: 'completed',
+    items: [
+      { id: '8', productName: 'Ürün H', quantity: 2, unitPrice: 337.625, totalPrice: 675.25 },
+    ],
+  },
+  {
+    id: '7',
+    date: '2024-01-13T15:30:00',
+    customerName: 'Can Özdemir',
+    totalAmount: 1890.00,
+    paymentMethod: 'card',
+    status: 'completed',
+    items: [
+      { id: '9', productName: 'Ürün I', quantity: 3, unitPrice: 630, totalPrice: 1890 },
+    ],
+  },
+  {
+    id: '8',
+    date: '2024-01-13T11:45:00',
+    customerName: 'Selin Yıldız',
+    totalAmount: 1450.75,
+    paymentMethod: 'mixed',
+    status: 'completed',
+    items: [
+      { id: '10', productName: 'Ürün J', quantity: 1, unitPrice: 1450.75, totalPrice: 1450.75 },
+    ],
+  },
+  {
+    id: '9',
+    date: '2024-01-12T14:15:00',
+    customerName: 'Burak Kaya',
+    totalAmount: 980.50,
+    paymentMethod: 'card',
+    status: 'cancelled',
+    items: [
+      { id: '11', productName: 'Ürün K', quantity: 5, unitPrice: 196.10, totalPrice: 980.50 },
+    ],
+  },
+  {
+    id: '10',
+    date: '2024-01-12T09:30:00',
+    customerName: 'Elif Şen',
+    totalAmount: 2250.00,
+    paymentMethod: 'card',
+    status: 'completed',
+    items: [
+      { id: '12', productName: 'Ürün L', quantity: 2, unitPrice: 1125, totalPrice: 2250 },
+    ],
+  },
+  {
+    id: '11',
+    date: '2024-01-11T16:00:00',
+    customerName: 'Murat Doğan',
+    totalAmount: 550.00,
+    paymentMethod: 'cash',
+    status: 'completed',
+    items: [
+      { id: '13', productName: 'Ürün M', quantity: 4, unitPrice: 137.50, totalPrice: 550 },
+    ],
+  },
+  {
+    id: '12',
+    date: '2024-01-11T13:20:00',
+    customerName: 'Deniz Aydın',
+    totalAmount: 3200.00,
+    paymentMethod: 'card',
+    status: 'refunded',
+    items: [
+      { id: '14', productName: 'Ürün N', quantity: 1, unitPrice: 3200, totalPrice: 3200 },
+    ],
+  },
+  {
+    id: '13',
+    date: '2024-01-10T17:45:00',
+    customerName: 'Emre Çetin',
+    totalAmount: 1750.25,
+    paymentMethod: 'card',
+    status: 'completed',
+    items: [
+      { id: '15', productName: 'Ürün O', quantity: 3, unitPrice: 583.42, totalPrice: 1750.25 },
+    ],
+  },
+  {
+    id: '14',
+    date: '2024-01-10T12:10:00',
+    customerName: 'Gizem Özkan',
+    totalAmount: 890.00,
+    paymentMethod: 'cash',
+    status: 'completed',
+    items: [
+      { id: '16', productName: 'Ürün P', quantity: 2, unitPrice: 445, totalPrice: 890 },
+    ],
+  },
+  {
+    id: '15',
+    date: '2024-01-09T15:30:00',
+    customerName: 'Onur Yılmaz',
+    totalAmount: 2650.50,
+    paymentMethod: 'card',
+    status: 'completed',
+    items: [
+      { id: '17', productName: 'Ürün Q', quantity: 1, unitPrice: 2650.50, totalPrice: 2650.50 },
+    ],
+  },
 ];
 
 // API Servisleri
