@@ -1,5 +1,5 @@
-import { apiRequest } from './api';
-import { CustomerDTO } from '@/types/models';
+import api from './api';
+import { CustomerDTO, APIResponse } from '@/types/models';
 
 export interface PaginationRequest {
   page: number;
@@ -20,86 +20,113 @@ export interface PaginationResponse<T> {
 export const customerApi = {
   // Müşteri listesi
   async getCustomerList(request: PaginationRequest): Promise<{ success: boolean; data?: PaginationResponse<CustomerDTO>; message?: string }> {
-    const response = await apiRequest<{ items: CustomerDTO[]; total: number; page: number; limit: number; totalPages: number }>('/api/customer/list', {
-      method: 'POST',
-      data: request,
-    });
+    try {
+      const response = await api.post<APIResponse<{ items: CustomerDTO[]; total: number; page: number; limit: number; totalPages: number }>>('/api/customer/list', request);
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: {
+            items: apiResponse.data.items.map(item => new CustomerDTO(item)),
+            total: apiResponse.data.total,
+            page: apiResponse.data.page,
+            limit: apiResponse.data.limit,
+            totalPages: apiResponse.data.totalPages,
+          },
+        };
+      }
+
       return {
-        success: true,
-        data: {
-          items: response.data.items.map(item => new CustomerDTO(item)),
-          total: response.data.total,
-          page: response.data.page,
-          limit: response.data.limit,
-          totalPages: response.data.totalPages,
-        },
+        success: false,
+        message: apiResponse.message || 'Müşteri listesi alınamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Müşteri listesi alınamadı',
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Müşteri listesi alınamadı',
-    };
   },
 
   // Müşteri detayı
   async getCustomerDetail(id: number): Promise<{ success: boolean; data?: CustomerDTO; message?: string }> {
-    const response = await apiRequest<CustomerDTO>(`/api/customer/${id}`, {
-      method: 'GET',
-    });
+    try {
+      const response = await api.get<APIResponse<CustomerDTO>>(`/api/customer/${id}`);
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: new CustomerDTO(apiResponse.data),
+        };
+      }
+
       return {
-        success: true,
-        data: new CustomerDTO(response.data),
+        success: false,
+        message: apiResponse.message || 'Müşteri bulunamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Müşteri bulunamadı',
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Müşteri bulunamadı',
-    };
   },
 
   // Müşteri oluştur/güncelle
   async saveCustomer(customer: Partial<CustomerDTO>): Promise<{ success: boolean; data?: CustomerDTO; message?: string; title?: string; type?: string }> {
-    const response = await apiRequest<CustomerDTO>('/api/customer', {
-      method: 'POST',
-      data: customer,
-    });
+    try {
+      const response = await api.post<APIResponse<CustomerDTO>>('/api/customer', customer);
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: new CustomerDTO(apiResponse.data),
+          message: apiResponse.message || undefined,
+          title: apiResponse.title || undefined,
+          type: apiResponse.type || undefined,
+        };
+      }
+
       return {
-        success: true,
-        data: new CustomerDTO(response.data),
-        message: response.message || undefined,
-        title: response.title || undefined,
-        type: response.type || undefined,
+        success: false,
+        message: apiResponse.message || 'Müşteri kaydedilemedi',
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
+      };
+    } catch (error: any) {
+      const errorResponse = error.response?.data as APIResponse;
+      return {
+        success: false,
+        message: errorResponse?.message || 'Müşteri kaydedilemedi',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Müşteri kaydedilemedi',
-      title: response.title || undefined,
-      type: response.type || undefined,
-    };
   },
 
   // Müşteri sil
   async deleteCustomer(id: number): Promise<{ success: boolean; message?: string; title?: string; type?: string }> {
-    const response = await apiRequest(`/api/customer/${id}`, {
-      method: 'DELETE',
-    });
+    try {
+      const response = await api.delete<APIResponse>(`/api/customer/${id}`);
+      const apiResponse = response.data;
 
-    return {
-      success: response.success,
-      message: response.message || undefined,
-      title: response.title || undefined,
-      type: response.type || undefined,
-    };
+      return {
+        success: apiResponse.status,
+        message: apiResponse.message || undefined,
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
+      };
+    } catch (error: any) {
+      const errorResponse = error.response?.data as APIResponse;
+      return {
+        success: false,
+        message: errorResponse?.message || 'Müşteri silinemedi',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
+      };
+    }
   },
 };
-

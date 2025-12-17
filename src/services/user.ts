@@ -1,4 +1,5 @@
-import { apiRequest } from './api';
+import api from './api';
+import { APIResponse } from '@/types/models';
 
 export interface UserInfo {
   id: string | number;
@@ -15,35 +16,39 @@ export interface UserInfo {
 export const userApi = {
   // Kullanıcı bilgilerini getir (Dashboard endpoint'inden)
   async getUserInfo(): Promise<{ success: boolean; data?: UserInfo; message?: string }> {
-    const response = await apiRequest<any>('/api/user/dashboard', {
-      method: 'GET',
-    });
+    try {
+      const response = await api.get<APIResponse<any>>('/api/user/dashboard');
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
-      // Dashboard response'undan user bilgilerini çıkar
-      // API response yapısına göre ayarlanabilir
-      const userData = response.data.user || response.data;
-      
+      if (apiResponse.status && apiResponse.data) {
+        // Dashboard response'undan user bilgilerini çıkar
+        const userData = apiResponse.data.user || apiResponse.data;
+        
+        return {
+          success: true,
+          data: {
+            id: userData.id || userData.userId || userData.SessionUserID || '',
+            email: userData.email || '',
+            name: userData.name || userData.Name || '',
+            surname: userData.surname || userData.Surname || '',
+            phone: userData.phone || userData.Phone || '',
+            storeName: userData.storeName || userData.StoreName || '',
+            avatar: userData.avatar || userData.Avatar || '',
+            role: userData.role || userData.Role || '',
+            ...userData,
+          },
+        };
+      }
+
       return {
-        success: true,
-        data: {
-          id: userData.id || userData.userId || userData.SessionUserID || '',
-          email: userData.email || '',
-          name: userData.name || userData.Name || '',
-          surname: userData.surname || userData.Surname || '',
-          phone: userData.phone || userData.Phone || '',
-          storeName: userData.storeName || userData.StoreName || '',
-          avatar: userData.avatar || userData.Avatar || '',
-          role: userData.role || userData.Role || '',
-          ...userData,
-        },
+        success: false,
+        message: apiResponse.message || 'Kullanıcı bilgileri alınamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Kullanıcı bilgileri alınamadı',
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Kullanıcı bilgileri alınamadı',
-    };
   },
 };
-

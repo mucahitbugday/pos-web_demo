@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await userApi.getUserInfo();
       if (response.success && response.data) {
         setUser(response.data as User);
-        // localStorage'a da kaydet
+        // Cookie'ye kaydet
         tokenService.setTokens(
           tokenService.getToken() || '',
           tokenService.getRefreshToken() || '',

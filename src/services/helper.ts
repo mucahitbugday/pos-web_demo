@@ -1,4 +1,5 @@
-import { apiRequest } from './api';
+import api from './api';
+import { APIResponse } from '@/types/models';
 
 export interface MenuItemResponse {
   id: string;
@@ -11,21 +12,26 @@ export interface MenuItemResponse {
 export const helperApi = {
   // Menü listesi
   async getMenuList(): Promise<{ success: boolean; data?: MenuItemResponse[]; message?: string }> {
-    const response = await apiRequest<MenuItemResponse[]>('/api/helper/menuList', {
-      method: 'GET',
-    });
+    try {
+      const response = await api.get<APIResponse<MenuItemResponse[]>>('/api/helper/menuList');
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: apiResponse.data,
+        };
+      }
+
       return {
-        success: true,
-        data: response.data,
+        success: false,
+        message: apiResponse.message || 'Menü listesi alınamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Menü listesi alınamadı',
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Menü listesi alınamadı',
-    };
   },
 };
-

@@ -4,18 +4,31 @@ import Sidebar from './Sidebar';
 import { Bell, Search, User, HelpCircle, LogOut } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { tokenService } from '@/services/auth';
+import { UserDTO } from '@/types/models';
 import swal from '@/utils/swal';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const { user, logout: logoutAuth, fetchUserInfo } = useAuth();
+  const { logout: logoutAuth } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [user, setUser] = useState<UserDTO | null>(null);
 
-  // Component mount olduğunda kullanıcı bilgilerini çek
+  // Cookie'den kullanıcı bilgilerini al
   useEffect(() => {
-    if (user) {
-      fetchUserInfo();
-    }
-  }, [user, fetchUserInfo]);
+    const loadUserFromCookie = () => {
+      const cookieUser = tokenService.getUser();
+      if (cookieUser) {
+        setUser(cookieUser);
+      }
+    };
+
+    loadUserFromCookie();
+    
+    // Cookie değişikliklerini dinle (her 1 saniyede bir kontrol et)
+    const interval = setInterval(loadUserFromCookie, 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   const handleLogout = async () => {
     const result = await swal.confirm(
@@ -166,13 +179,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="hidden lg:block text-left">
                   <p className="text-sm font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>
-                    {user?.name 
-                      ? `${user.name}${user.surname ? ` ${user.surname}` : ''}`.trim()
-                      : user?.email || 'Admin'}
+                    {user?.Name || user?.Email || 'Admin'}
                   </p>
                   <p className="text-xs leading-tight" style={{ color: 'var(--text-muted)' }}>
-                    {user?.email || user?.storeName || 'Yönetici'}
+                    {user?.Email || user?.StoreName || 'Yönetici'}
                   </p>
+                  {user?.StoreName && (
+                    <p className="text-xs leading-tight mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                      {user.StoreName}
+                    </p>
+                  )}
                 </div>
               </button>
 
@@ -193,21 +209,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     <div className="p-2">
                       <div className="px-3 py-2 border-b" style={{ borderColor: 'var(--border-color)' }}>
                         <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          {user?.name 
-                            ? `${user.name}${user.surname ? ` ${user.surname}` : ''}`.trim()
-                            : 'Kullanıcı'}
+                          {user?.Name || 'Kullanıcı'}
                         </p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                          {user?.email || 'email@example.com'}
+                          {user?.Email || 'email@example.com'}
                         </p>
-                        {user?.storeName && (
+                        {user?.StoreName && (
                           <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-                            {user.storeName}
+                            {user.StoreName}
                           </p>
                         )}
-                        {user?.phone && (
+                        {user?.StorePhone && (
                           <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                            {user.phone}
+                            {user.StorePhone}
                           </p>
                         )}
                       </div>

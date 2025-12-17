@@ -1,90 +1,135 @@
-// Ortak API helper - Sadece axios kullanır
-import api from './http';
+// Axios instance ve interceptor'lar - Tek dosya
+import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import { tokenService } from './auth';
 import { APIResponse } from '@/types/models';
 
-// API Response tipi
-export interface ApiResponse<T = any> {
-  success: boolean;
-  data?: T;
-  message?: string | null;
-  title?: string | null;
-  type?: 'success' | 'error' | 'warning' | 'info' | null;
-}
+// Next.js rewrites kullanıldığı için baseURL boş (relative path)
+const getBaseURL = () => {
+  return '';
+};
 
-/**
- * API çağrısı yapar - Sadece axios kullanır
- * API'den her zaman APIResponse modelinde data gelir
- * status: true ise başarılıdır, gerekirse data gelir
- * Mesajlar title ve message ile gelir, swal alert için type gönderilir
- */
-export async function apiRequest<T = any>(
-  endpoint: string,
-  options: {
-    method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-    data?: any;
-    headers?: Record<string, string>;
-  } = {}
-): Promise<ApiResponse<T>> {
-  try {
-    const config: any = {
-      method: options.method || 'GET',
-      url: endpoint,
-    };
+// Axios instance oluştur
+const api: AxiosInstance = axios.create({
+  baseURL: getBaseURL(),
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+});
 
-    if (options.data) {
-      config.data = options.data;
+// ▶ Request Interceptor — Token Ekle
+api.interceptors.request.use(
+  async (config: InternalAxiosRequestConfig) => {
+    try {
+      // Skip retry flag'i varsa token ekleme (refresh token istekleri için)
+      if (config.headers?.['X-Skip-Retry']) {
+        return config;
+      }
+
+      const token = tokenService.getToken();
+
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+
+      return config;
+    } catch (error) {
+      return Promise.reject(error);
     }
-
-    if (options.headers) {
-      config.headers = { ...config.headers, ...options.headers };
-    }
-
-    const response = await api.request<APIResponse>(config);
-    const apiResponse = response.data;
-
-    // APIResponse modeline göre parse et
-    // status: true ise başarılı
-    if (apiResponse.status) {
-      return {
-        success: true,
-        data: apiResponse.data as T,
-        message: apiResponse.message || null,
-        title: apiResponse.title || null,
-        type: apiResponse.type || null,
-      };
-    }
-
-    // status: false ise hata
-    return {
-      success: false,
-      data: undefined,
-      message: apiResponse.message || 'Bir hata oluştu',
-      title: apiResponse.title || null,
-      type: apiResponse.type || null,
-    };
-  } catch (error: any) {
-    console.error('API Error:', error);
-
-    // Axios error response'dan APIResponse parse et
-    const errorResponse = error.response?.data as APIResponse;
-    
-    if (errorResponse && typeof errorResponse === 'object') {
-      return {
-        success: false,
-        data: undefined,
-        message: errorResponse.message || error.message || 'Bağlantı hatası oluştu',
-        title: errorResponse.title || null,
-        type: errorResponse.type || null,
-      };
-    }
-
-    // Network error veya parse edilemeyen hata
-    return {
-      success: false,
-      data: undefined,
-      message: error.message || 'Bağlantı hatası oluştu',
-      title: null,
-      type: null,
-    };
+  },
+  (error: AxiosError) => {
+    return Promise.reject(error);
   }
-}
+);
+
+// ▶ Response Interceptor — Token Refresh
+api.interceptors.response.use(
+  (response: AxiosResponse) => {
+    return response;
+  },
+  async (error: AxiosError<APIResponse>) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    // Network Error Handling
+    if (error.message === 'Network Error' || !error.response) {
+      return Promise.reject(error);
+    }
+
+    // Token Refresh - Only if status is 401 and not already retried
+    if (error.response?.status === 401) {
+      // Eğer bu zaten retry'den geliyorsa veya refresh endpoint'iyse skip et
+      if (originalRequest._retry || originalRequest.headers?.['X-Skip-Retry']) {
+        tokenService.clearTokens();
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+        return Promise.reject(error);
+      }
+
+      originalRequest._retry = true;
+
+      try {
+        const refreshToken = tokenService.getRefreshToken();
+        if (!refreshToken) {
+          tokenService.clearTokens();
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login';
+          }
+          return Promise.reject(error);
+        }
+
+        // Refresh isteğinde retry olmaması için özel flag ekle
+        const refreshResponse = await axios.post<APIResponse>(
+          `${getBaseURL()}/api/auth/refresh`,
+          { refreshToken },
+          {
+            headers: {
+              'X-Skip-Retry': 'true',
+              'Content-Type': 'application/json',
+            }
+          }
+        );
+
+        if (refreshResponse.status === 200 && refreshResponse.data?.status) {
+          const responseData = refreshResponse.data?.data || refreshResponse.data;
+          const newToken = responseData?.token || responseData?.accessToken;
+          const newRefreshToken = responseData?.refreshToken;
+
+          if (newToken) {
+            tokenService.setTokens(newToken, newRefreshToken || refreshToken, responseData?.user);
+
+            // Orijinal isteği yeni token ile tekrar dene
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+            }
+            return api(originalRequest);
+          } else {
+            tokenService.clearTokens();
+            if (typeof window !== 'undefined') {
+              window.location.href = '/login';
+            }
+            return Promise.reject(error);
+          }
+        } else {
+          tokenService.clearTokens();
+          if (typeof window !== 'undefined') {
+            window.location.href = '/login';
+          }
+          return Promise.reject(error);
+        }
+      } catch (refreshErr: any) {
+        tokenService.clearTokens();
+        if (typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
+        return Promise.reject(error);
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// Axios instance'ı export et
+export default api;

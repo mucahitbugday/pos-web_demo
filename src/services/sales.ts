@@ -1,4 +1,5 @@
-import { apiRequest } from './api';
+import api from './api';
+import { APIResponse } from '@/types/models';
 
 // Satış verileri için types
 export interface Sale {
@@ -32,65 +33,83 @@ export interface SalesSummary {
 export const salesApi = {
   // Tüm satışları getir (Transaction list endpoint)
   async getAllSales(page: number = 1, limit: number = 100): Promise<{ success: boolean; data?: Sale[]; message?: string }> {
-    const response = await apiRequest<{ items: Sale[]; total: number }>('/api/transaction/list', {
-      method: 'POST',
-      data: {
+    try {
+      const response = await api.post<APIResponse<{ items: Sale[]; total: number }>>('/api/transaction/list', {
         page,
         limit,
-      },
-    });
+      });
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: apiResponse.data.items || [],
+        };
+      }
+
       return {
-        success: true,
-        data: response.data.items || [],
+        success: false,
+        data: [],
+        message: apiResponse.message || 'Satış listesi alınamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        data: [],
+        message: error.response?.data?.message || 'Satış listesi alınamadı',
       };
     }
-
-    return {
-      success: false,
-      data: [],
-      message: response.message || 'Satış listesi alınamadı',
-    };
   },
 
   // Belirli bir satışı getir
   async getSaleById(id: string): Promise<{ success: boolean; data?: Sale | null; message?: string }> {
-    const response = await apiRequest<Sale>(`/api/transaction/${id}`, {
-      method: 'GET',
-    });
+    try {
+      const response = await api.get<APIResponse<Sale>>(`/api/transaction/${id}`);
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: apiResponse.data,
+        };
+      }
+
       return {
-        success: true,
-        data: response.data,
+        success: false,
+        data: null,
+        message: apiResponse.message || 'Satış bulunamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        data: null,
+        message: error.response?.data?.message || 'Satış bulunamadı',
       };
     }
-
-    return {
-      success: false,
-      data: null,
-      message: response.message || 'Satış bulunamadı',
-    };
   },
 
   // Satış özeti getir (Dashboard endpoint)
   async getSalesSummary(): Promise<{ success: boolean; data?: SalesSummary; message?: string }> {
-    const response = await apiRequest<SalesSummary>('/api/user/dashboard', {
-      method: 'GET',
-    });
+    try {
+      const response = await api.get<APIResponse<SalesSummary>>('/api/user/dashboard');
+      const apiResponse = response.data;
 
-    if (response.success && response.data) {
+      if (apiResponse.status && apiResponse.data) {
+        return {
+          success: true,
+          data: apiResponse.data,
+        };
+      }
+
       return {
-        success: true,
-        data: response.data,
+        success: false,
+        message: apiResponse.message || 'Satış özeti alınamadı',
+      };
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Satış özeti alınamadı',
       };
     }
-
-    return {
-      success: false,
-      message: response.message || 'Satış özeti alınamadı',
-    };
   },
 };
-

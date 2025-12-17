@@ -23,7 +23,8 @@ import {
   Tag
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { tokenService } from '@/services/auth';
+import { UserDTO } from '@/types/models';
 import { helperApi, MenuItemResponse } from '@/services/helper';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -359,7 +360,23 @@ function MenuItemComponent({
 }
 
 function UserInfo() {
-  const { user } = useAuth();
+  const [user, setUser] = useState<UserDTO | null>(null);
+
+  useEffect(() => {
+    const loadUserFromCookie = () => {
+      const cookieUser = tokenService.getUser();
+      if (cookieUser) {
+        setUser(cookieUser);
+      }
+    };
+
+    loadUserFromCookie();
+    
+    // Cookie değişikliklerini dinle (her 1 saniyede bir kontrol et)
+    const interval = setInterval(loadUserFromCookie, 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
   
   return (
     <div className="flex items-center gap-3 mb-3">
@@ -371,11 +388,16 @@ function UserInfo() {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-          {user?.name || 'Kullanıcı'}
+          {user?.Name || 'Kullanıcı'}
         </p>
         <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-          {user?.email || 'email@example.com'}
+          {user?.Email || 'email@example.com'}
         </p>
+        {user?.StoreName && (
+          <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+            {user.StoreName}
+          </p>
+        )}
       </div>
     </div>
   );

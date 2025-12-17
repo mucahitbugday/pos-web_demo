@@ -1,5 +1,6 @@
 // Auth servisleri ve token yönetimi
-import { PostLoginDTO, PostRegisterDTO, APIResponse } from '@/types/models';
+import Cookies from 'js-cookie';
+import { PostLoginDTO, PostRegisterDTO, APIResponse, UserDTO } from '@/types/models';
 
 export interface LoginRequest {
   email: string;
@@ -7,14 +8,7 @@ export interface LoginRequest {
   rememberMe?: boolean;
 }
 
-export interface RegisterRequest {
-  name: string;
-  surname: string;
-  email: string;
-  password: string;
-  phone: string;
-  storeName?: string;
-}
+
 
 export interface AuthResponse {
   success: boolean;
@@ -36,44 +30,64 @@ export interface RefreshTokenRequest {
   refreshToken: string;
 }
 
-// API Base URL - Production'da environment variable'dan gelecek
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-
 // Token storage keys
 const TOKEN_KEY = 'lorapos_token';
 const REFRESH_TOKEN_KEY = 'lorapos_refresh_token';
 const USER_KEY = 'lorapos_user';
 
-// Token yönetimi
+// Cookie ayarları - Güvenli
+const getCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  return {
+    expires: 7, // 7 gün
+    secure: isProduction, // Production'da HTTPS zorunlu
+    sameSite: 'strict' as const, // CSRF koruması
+    path: '/', // Tüm path'lerde erişilebilir
+  };
+};
+
+// Token yönetimi - Cookie kullanır
 export const tokenService = {
   getToken(): string | null {
     if (typeof window === 'undefined') return null;
-    return localStorage.getItem(TOKEN_KEY);
+    return Cookies.get(TOKEN_KEY) || null;
   },
 
   getRefreshToken(): string | null {
     if (typeof window === 'undefined') return null;
-    return localStorage.getItem(REFRESH_TOKEN_KEY);
+    return Cookies.get(REFRESH_TOKEN_KEY) || null;
   },
 
-  getUser(): any | null {
+  getUser(): UserDTO | null {
     if (typeof window === 'undefined') return null;
-    const user = localStorage.getItem(USER_KEY);
-    return user ? JSON.parse(user) : null;
+    const userCookie = Cookies.get(USER_KEY);
+    return userCookie ? new UserDTO(JSON.parse(userCookie)) : null;
   },
 
   setTokens(token: string, refreshToken: string, user: any): void {
     if (typeof window === 'undefined') return;
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+
+    const cookieOptions = getCookieOptions();
+
+    // Token'ları cookie'ye kaydet
+    Cookies.set(TOKEN_KEY, token, cookieOptions);
+    Cookies.set(REFRESH_TOKEN_KEY, refreshToken, cookieOptions);
+    // Kullanıcı bilgilerini UserDTO modeli ile cookie'ye kaydet
+    if (user) {
+      const userDTO = new UserDTO(user);
+      Cookies.set(USER_KEY, JSON.stringify(userDTO), cookieOptions);
+    }
   },
 
   clearTokens(): void {
     if (typeof window === 'undefined') return;
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+
+    const cookieOptions = getCookieOptions();
+
+    // Cookie'leri sil
+    Cookies.remove(TOKEN_KEY, { path: cookieOptions.path });
+    Cookies.remove(REFRESH_TOKEN_KEY, { path: cookieOptions.path });
+    Cookies.remove(USER_KEY, { path: cookieOptions.path });
   },
 
   isAuthenticated(): boolean {
@@ -81,10 +95,9 @@ export const tokenService = {
   },
 };
 
-// API çağrısı helper - Ortak apiRequest kullanır
-import api from './http';
+// API çağrısı - Doğrudan axios kullanır
+import api from './api';
 import { APIResponse as BackendAPIResponse } from '@/types/models';
-import { apiRequest, ApiResponse } from './api';
 
 // Auth API servisleri
 export const authApi = {
@@ -106,7 +119,7 @@ export const authApi = {
       });
 
       const apiResponse = axiosResponse.data;
-      
+
       if (apiResponse.status && apiResponse.data) {
         // Backend'den dönen token formatını kontrol et
         const token = apiResponse.data.token || apiResponse.data.accessToken;
@@ -147,49 +160,12 @@ export const authApi = {
     }
   },
 
-  // Register
-  async register(data: RegisterRequest): Promise<AuthResponse> {
-    const registerDTO = new PostRegisterDTO({
-      Name: data.name,
-      SurName: data.surname,
-      Email: data.email,
-      Password: data.password,
-      Phone: data.phone,
-      StoreName: data.storeName,
-      Platform: 'web',
-      ClientType: 'admin',
-    });
 
-    const response = await apiRequest<{
-      token: string;
-      refreshToken: string;
-      user: any;
-    }>('/api/auth/register', {
-      method: 'POST',
-      data: registerDTO,
-    });
-
-    if (response.success && response.data) {
-      tokenService.setTokens(
-        response.data.token,
-        response.data.refreshToken,
-        response.data.user
-      );
-    }
-
-    return {
-      success: response.success,
-      data: response.data,
-      message: response.message || undefined,
-      title: response.title || undefined,
-      type: response.type || undefined,
-    };
-  },
 
   // Refresh Token
   async refreshToken(): Promise<AuthResponse> {
     const refreshToken = tokenService.getRefreshToken();
-    
+
     if (!refreshToken) {
       return {
         success: false,
@@ -210,7 +186,7 @@ export const authApi = {
       if (apiResponse.status && apiResponse.data) {
         const newToken = apiResponse.data.token;
         const newRefreshToken = apiResponse.data.refreshToken || refreshToken;
-        const user = apiResponse.data.user || tokenService.getUser();
+        const user = apiResponse.data.user
 
         if (newToken && user) {
           tokenService.setTokens(newToken, newRefreshToken, user);
@@ -248,18 +224,28 @@ export const authApi = {
 
   // Logout
   async logout(): Promise<{ success: boolean; message?: string; title?: string; type?: string }> {
-    const response = await apiRequest('/api/auth/logout', {
-      method: 'POST',
-    });
+    try {
+      const response = await api.post<BackendAPIResponse>('/api/auth/logout');
+      const apiResponse = response.data;
 
-    tokenService.clearTokens();
+      tokenService.clearTokens();
 
-    return {
-      success: response.success,
-      message: response.message || undefined,
-      title: response.title || undefined,
-      type: response.type || undefined,
-    };
+      return {
+        success: apiResponse.status,
+        message: apiResponse.message || undefined,
+        title: apiResponse.title || undefined,
+        type: apiResponse.type || undefined,
+      };
+    } catch (error: any) {
+      tokenService.clearTokens();
+      const errorResponse = error.response?.data as BackendAPIResponse;
+      return {
+        success: false,
+        message: errorResponse?.message || 'Çıkış yapılamadı',
+        title: errorResponse?.title || undefined,
+        type: errorResponse?.type || undefined,
+      };
+    }
   },
 };
 

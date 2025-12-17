@@ -146,7 +146,7 @@ export class FinanceTransactionDetail {
     DetailName?: string;
     DetailDescription?: string;
     Amount?: number;
-    
+
     constructor(data: any = {}) {
         this.SessionUserID = data.SessionUserID;
         this.DetailID = data.DetailID;
@@ -191,6 +191,35 @@ export class PostLoginDTO {
         this.ClientType = data.ClientType;
     }
 }
+
+export class UserDTO {
+    UserID: number;
+    Name: string;
+    Email: string;
+    Password?: string;
+    ConfirmPassword?: string;
+    UserImgURL?: string;
+    StoreName?: string;
+    StoreAddress?: string;
+    StorePhone?: string;
+    StoreWebsite?: string;
+
+    constructor(data: any = {}) {
+        this.UserID = data.UserID || data.userID || data.id || 0;
+        this.Name = data.Name || data.name || '';
+        this.Email = data.Email || data.email || '';
+        this.Password = data.Password || data.password;
+        this.ConfirmPassword = data.ConfirmPassword || data.confirmPassword;
+        this.UserImgURL = data.UserImgURL || data.userImgURL || data.avatar || data.Avatar;
+        this.StoreName = data.StoreName || data.storeName;
+        this.StoreAddress = data.StoreAddress || data.storeAddress;
+        this.StorePhone = data.StorePhone || data.storePhone || data.phone || data.Phone;
+        this.StoreWebsite = data.StoreWebsite || data.storeWebsite;
+    }
+}
+
+
+
 
 export class PostRegisterDTO {
     Name: string;
@@ -243,19 +272,19 @@ interface IApiResponse {
     data?: any | null;
 }
 
-export class APIResponse {
+export class APIResponse<T = any> {
     status: boolean;
     title?: TitleType;
     message?: string | null;
     type?: TypeType;
-    data: any | null;
+    data: T | null;
 
     constructor(data: IApiResponse) {
         this.status = data.status;
         this.title = data.title;
         this.message = data.message;
         this.type = data.type;
-        this.data = data.data;
+        this.data = data.data as T | null;
     }
 }
 
